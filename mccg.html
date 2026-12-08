@@ -1,0 +1,2258 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MCCG カード図鑑 & デッキビルダー</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans JP"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            obsidian: '#0b1120',
+            slatecard: '#131c31',
+            emeraldaccent: '#10b981',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0b1120;
+      color: #f1f5f9;
+      font-family: 'Noto Sans JP', sans-serif;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+    .legendary-glow {
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.22), inset 0 0 0 1px rgba(245, 158, 11, 0.55);
+    }
+    .card-hover {
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    .card-hover:hover {
+      transform: translateY(-3px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-950/50 border border-emerald-400/30">
+          <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-black tracking-tight text-white">MCCG カード図鑑 & デッキビルダー</h1>
+            <span id="total-cards-badge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">0枚</span>
+          </div>
+          <p class="text-xs text-slate-400 hidden sm:block">Minecraft カードゲーム アドオン対応データベース＆あいことば変換</p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher & Actions -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="bg-slate-900 p-1 rounded-xl border border-slate-800 flex items-center">
+          <button id="tab-database" onclick="setAppMode('database')" class="px-3.5 py-1.5 rounded-lg text-sm font-bold transition bg-emerald-600 text-white shadow">
+            カード図鑑
+          </button>
+          <button id="tab-builder" onclick="setAppMode('builder')" class="px-3.5 py-1.5 rounded-lg text-sm font-bold transition text-slate-300 hover:text-white flex items-center gap-1.5">
+            <span>デッキ編成</span>
+            <span id="nav-deck-count" class="text-xs px-1.5 py-0.2 rounded-md bg-slate-800 text-emerald-400 font-mono">0/30</span>
+          </button>
+        </div>
+
+        <button onclick="openKeywordGuide()" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700/80 text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+          <span>用語・ルール</span>
+        </button>
+
+        <button onclick="openImportJsModal()" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700/80 text-xs sm:text-sm font-medium transition flex items-center gap-1.5" title="更新された cards.js を読み込む">
+          <svg class="w-4 h-4 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          <span class="hidden md:inline">cards.js 読込</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 flex flex-col lg:flex-row gap-6">
+
+    <!-- Left / Main Area: Filters + Card List -->
+    <div id="catalog-column" class="flex-1 min-w-0 flex flex-col gap-4">
+
+      <!-- Search & Filter Panel -->
+      <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col gap-3.5">
+        <!-- Row 1: Search Input + Sort + View Mode -->
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <div class="relative flex-1">
+            <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input
+              id="search-input"
+              type="text"
+              placeholder="カード名・効果テキスト・キーワード・IDで検索（例: ドラゴン、蘇生、エメラルド、束縛...）"
+              class="w-full pl-10 pr-9 py-2.5 rounded-xl bg-slate-950 border border-slate-700/80 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+              oninput="handleFilterChange()"
+            />
+            <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <select id="sort-select" onchange="handleFilterChange()" class="px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700/80 text-sm text-slate-200 focus:outline-none focus:border-emerald-500">
+              <option value="cost-asc">コスト低い順</option>
+              <option value="cost-desc">コスト高い順</option>
+              <option value="default">実装（データ）順</option>
+              <option value="atk-desc">攻撃力高い順</option>
+              <option value="hp-desc">HP高い順</option>
+              <option value="name-asc">名前順</option>
+            </select>
+
+            <div class="bg-slate-950 p-1 rounded-xl border border-slate-700/80 flex items-center">
+              <button id="view-grid-btn" onclick="setViewMode('grid')" class="p-1.5 rounded-lg bg-slate-800 text-emerald-400" title="グリッド表示">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+                </svg>
+              </button>
+              <button id="view-table-btn" onclick="setViewMode('table')" class="p-1.5 rounded-lg text-slate-400 hover:text-white" title="リスト表示">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 2: Card Type & Cost Pills -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-slate-800/80">
+          <!-- Type Filter -->
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-xs font-bold text-slate-400 mr-1">種類:</span>
+            <button onclick="setTypeFilter('all')" data-type="all" class="type-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white">すべて</button>
+            <button onclick="setTypeFilter('entity')" data-type="entity" class="type-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">エンティティ</button>
+            <button onclick="setTypeFilter('skill')" data-type="skill" class="type-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">スキル</button>
+            <button onclick="setTypeFilter('field')" data-type="field" class="type-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">フィールド</button>
+          </div>
+
+          <!-- Cost Filter -->
+          <div class="flex items-center gap-1 flex-wrap">
+            <span class="text-xs font-bold text-slate-400 mr-1">コスト:</span>
+            <button onclick="setCostFilter('all')" data-cost="all" class="cost-btn px-2 py-1 rounded-lg text-xs font-bold bg-sky-600 text-white">全</button>
+            <button onclick="setCostFilter('0')" data-cost="0" class="cost-btn w-6 h-6 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">0</button>
+            <button onclick="setCostFilter('1')" data-cost="1" class="cost-btn w-6 h-6 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">1</button>
+            <button onclick="setCostFilter('2')" data-cost="2" class="cost-btn w-6 h-6 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">2</button>
+            <button onclick="setCostFilter('3')" data-cost="3" class="cost-btn w-6 h-6 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">3</button>
+            <button onclick="setCostFilter('4')" data-cost="4" class="cost-btn w-6 h-6 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">4</button>
+            <button onclick="setCostFilter('5')" data-cost="5" class="cost-btn w-6 h-6 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">5</button>
+            <button onclick="setCostFilter('6')" data-cost="6" class="cost-btn w-6 h-6 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">6</button>
+            <button onclick="setCostFilter('7')" data-cost="7" class="cost-btn w-6 h-6 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">7</button>
+            <button onclick="setCostFilter('8')" data-cost="8" class="cost-btn w-6 h-6 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">8</button>
+            <button onclick="setCostFilter('9')" data-cost="9" class="cost-btn w-6 h-6 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">9</button>
+            <button onclick="setCostFilter('10+')" data-cost="10+" class="cost-btn px-1.5 h-6 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">10+</button>
+          </div>
+        </div>
+
+        <!-- Row 3: Categories & Keywords & Token Toggle -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1 border-t border-slate-800/80">
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="category-select" onchange="handleFilterChange()" class="px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-700/80 text-xs font-medium text-slate-200 focus:outline-none focus:border-emerald-500">
+              <option value="all">カテゴリ：すべて</option>
+              <option value="animal">動物</option>
+              <option value="undead">アンデッド</option>
+              <option value="illager">邪悪な村人</option>
+              <option value="aquatic">水生生物</option>
+              <option value="block">ブロック</option>
+              <option value="nether">ネザー</option>
+              <option value="villager">村人</option>
+              <option value="none">カテゴリなし</option>
+            </select>
+
+            <select id="keyword-select" onchange="handleFilterChange()" class="px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-700/80 text-xs font-medium text-slate-200 focus:outline-none focus:border-emerald-500">
+              <option value="all">キーワード・特性：すべて</option>
+              <option value="legendary">レジェンダリー</option>
+              <option value="swift">俊敏</option>
+              <option value="godspeed">神速</option>
+              <option value="sniper">スナイパー</option>
+              <option value="taunt">みがわり</option>
+              <option value="pierce">貫通</option>
+              <option value="double">2回行動</option>
+              <option value="triple">3回行動</option>
+              <option value="invis">透明化</option>
+              <option value="weapon">武器カード</option>
+              <option value="poisonCard">毒関連カード</option>
+            </select>
+
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none bg-slate-950 px-2.5 py-1.5 rounded-xl border border-slate-700/80 text-xs text-slate-300 hover:border-slate-600">
+              <input id="show-tokens-checkbox" type="checkbox" onchange="handleFilterChange()" class="rounded text-emerald-500 focus:ring-0 bg-slate-800 border-slate-600" />
+              <span>トークン・専用カードも表示</span>
+            </label>
+          </div>
+
+          <div class="flex items-center justify-between sm:justify-end gap-3">
+            <span id="filter-result-count" class="text-xs font-bold text-slate-400">表示: 0枚</span>
+            <button onclick="resetAllFilters()" class="text-xs text-emerald-400 hover:text-emerald-300 font-bold underline underline-offset-2">
+              条件リセット
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Cards Display Area -->
+      <div id="cards-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3.5"></div>
+
+      <div id="cards-table-wrapper" class="hidden bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-950/90 border-b border-slate-800 text-xs uppercase text-slate-400">
+                <th class="py-3 px-3 w-14 text-center">コスト</th>
+                <th class="py-3 px-3">カード名</th>
+                <th class="py-3 px-3 w-28">種類</th>
+                <th class="py-3 px-3 w-24 text-center">攻 / HP</th>
+                <th class="py-3 px-3 w-36">カテゴリ</th>
+                <th class="py-3 px-3">効果</th>
+                <th class="py-3 px-3 w-24 text-right">操作</th>
+              </tr>
+            </thead>
+            <tbody id="cards-table-body" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Empty State -->
+      <div id="empty-state" class="hidden py-16 text-center bg-slate-900/50 border border-slate-800 rounded-2xl">
+        <p class="text-slate-300 font-bold text-base mb-1">条件に一致するカードが見つかりませんでした</p>
+        <p class="text-slate-500 text-xs mb-4">検索キーワードやフィルター条件を変更してみてください。</p>
+        <button onclick="resetAllFilters()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">
+          フィルターをリセット
+        </button>
+      </div>
+    </div>
+
+    <!-- Right Sidebar: Deck Builder Panel -->
+    <aside id="deck-sidebar" class="hidden lg:w-[410px] xl:w-[440px] shrink-0 flex-col gap-4">
+      <div class="sticky top-[73px] bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-2xl flex flex-col gap-3.5 max-h-[calc(100vh-92px)]">
+
+        <!-- Deck Header & Stats -->
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div>
+            <h2 class="text-base font-black text-white flex items-center gap-2">
+              <span>マイデッキ編成</span>
+              <span id="deck-count-pill" class="px-2 py-0.5 rounded-lg text-xs font-mono font-bold bg-slate-800 text-emerald-400 border border-slate-700">0 / 30</span>
+            </h2>
+            <p id="deck-validation-msg" class="text-[11px] text-amber-400 mt-0.5">あと30枚追加してください</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span id="deck-legend-pill" class="px-2 py-1 rounded-lg text-xs font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30" title="レジェンダリー上限3枚">
+              ★ 0/3
+            </span>
+            <button onclick="clearDeck()" class="px-2.5 py-1 rounded-lg bg-rose-950/60 hover:bg-rose-900/80 text-rose-300 border border-rose-800/60 text-xs font-bold transition">
+              全消去
+            </button>
+          </div>
+        </div>
+
+        <!-- Cost Curve & Type Breakdown -->
+        <div class="bg-slate-950/80 rounded-xl p-3 border border-slate-800/90">
+          <div class="flex items-center justify-between text-[11px] text-slate-400 mb-2">
+            <span>マナカーブ（コスト分布）</span>
+            <span id="deck-type-ratio" class="font-medium text-slate-300">生物 0 / スキル 0 / 場 0</span>
+          </div>
+          <div id="cost-curve-bars" class="grid grid-cols-11 gap-1 h-16 items-end pt-2">
+            <!-- Bars rendered by JS -->
+          </div>
+          <div class="grid grid-cols-11 gap-1 text-[10px] font-mono text-slate-500 text-center mt-1">
+            <span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10+</span>
+          </div>
+        </div>
+
+        <!-- Deck Code ("あいことば") & Presets -->
+        <div class="bg-slate-950/80 rounded-xl p-3 border border-slate-800/90 flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-emerald-400">あいことば（マイクラ連携）</span>
+            <button onclick="loadStarterDeck()" class="text-[11px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-medium">
+              初期デッキ読込
+            </button>
+          </div>
+          <div class="flex gap-1.5">
+            <input
+              id="deck-code-input"
+              type="text"
+              placeholder="あいことばを入力 or 生成..."
+              class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+            />
+            <button onclick="importDeckFromInput()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold border border-slate-700 shrink-0">
+              読込
+            </button>
+            <button onclick="copyDeckCode()" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shrink-0">
+              コピー
+            </button>
+          </div>
+        </div>
+
+        <!-- Deck Card List -->
+        <div class="flex-1 overflow-y-auto pr-1 flex flex-col gap-1.5 min-h-[180px]" id="deck-list-container">
+          <!-- Deck items rendered by JS -->
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Card Detail Modal -->
+  <div id="card-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeCardModal(event)">
+    <div id="card-modal-box" class="bg-slate-900 border border-slate-700 rounded-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-2xl p-5 sm:p-6 relative" onclick="event.stopPropagation()">
+      <!-- Modal content populated by JS -->
+    </div>
+  </div>
+
+  <!-- Keyword & Rules Guide Modal -->
+  <div id="guide-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeKeywordGuide(event)">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full max-h-[88vh] overflow-y-auto shadow-2xl p-5 sm:p-6" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+        <h2 class="text-lg font-black text-white">キーワード能力・状態異常・デッキルール</h2>
+        <button onclick="closeKeywordGuide()" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="guide-modal-body" class="space-y-5 text-sm"></div>
+    </div>
+  </div>
+
+  <!-- Custom cards.js Loader Modal -->
+  <div id="import-js-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeImportJsModal(event)">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-xl w-full shadow-2xl p-5 sm:p-6" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-3">
+        <h2 class="text-lg font-black text-white">最新の cards.js を読み込む</h2>
+        <button onclick="closeImportJsModal()" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <p class="text-xs text-slate-300 leading-relaxed mb-3">
+        アドオンがアップデートされた場合、ワールドフォルダ内の <code class="px-1.5 py-0.5 bg-slate-800 rounded text-emerald-400">behavior_packs/.../scripts/cards.js</code> を選択すると、最新のカード一覧に即時切り替わります。
+      </p>
+      <label class="block w-full border-2 border-dashed border-slate-700 hover:border-emerald-500 rounded-xl p-6 text-center cursor-pointer transition bg-slate-950/60">
+        <input type="file" accept=".js,.txt" onchange="handleCustomJsUpload(event)" class="hidden" />
+        <svg class="w-8 h-8 text-emerald-400 mx-auto mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+        </svg>
+        <span class="text-sm font-bold text-white block">クリックして cards.js を選択</span>
+        <span class="text-xs text-slate-500 mt-1 block">ブラウザ内のみで解析されます（外部送信なし）</span>
+      </label>
+    </div>
+  </div>
+
+  <!-- Embedded cards.js Data & Engine -->
+  <script id="embedded-cards-data" type="text/plain">
+export const CARDS = {
+  // ---------------- エンティティカード ----------------
+  chick: { name: "ヒヨコ", type: "entity", cost: 0, atk: 1, hp: 1, mob: "minecraft:chicken", spawnEvent: "minecraft:entity_born",
+    evolve: { into: "chicken", turns: 2 }, text: "自分のターンが2回来ると\nニワトリに成長する。" },
+  slime: { name: "小スライム", type: "entity", cost: 0, atk: 1, hp: 2, mob: "minecraft:slime", spawnEvent: "minecraft:spawn_small", summonWithEvent: true, text: "" },
+  chicken: { name: "ニワトリ", type: "entity", cost: 1, atk: 1, hp: 2, mob: "minecraft:chicken",
+    onSummon: { kind: "addCards", card: "chick", count: 1 }, text: "召喚時、ヒヨコのカードを\n1枚手札に加える。" },
+  rabbit: { name: "ウサギ", type: "entity", cost: 1, atk: 1, hp: 1, mob: "minecraft:rabbit", keywords: ["swift"], text: "俊敏" },
+  cod: { name: "鱈", type: "entity", cost: 1, atk: 1, hp: 2, mob: "minecraft:cod",
+    onDeath: { kind: "buffRandomAlly", hp: 1 }, text: "死亡時、ランダムな自分の\nエンティティのHP+1。" },
+  bat: { name: "コウモリ", type: "entity", cost: 1, atk: 1, hp: 1, mob: "minecraft:bat",
+    onDeath: { kind: "draw", value: 1 }, text: "死亡時、カードを1枚引く。" },
+  zombie: { name: "ゾンビ", type: "entity", cost: 2, atk: 3, hp: 3, mob: "minecraft:zombie", text: "" },
+  skeleton: { name: "スケルトン", type: "entity", cost: 2, atk: 3, hp: 2, mob: "minecraft:skeleton", keywords: ["sniper"], text: "スナイパー" },
+  creeper: { name: "クリーパー", type: "entity", cost: 3, atk: 1, hp: 3, mob: "minecraft:creeper",
+    onDeath: { kind: "damageAll", value: 2 }, text: "死亡時、すべての\nエンティティに2ダメージ。" },
+  spider: { name: "クモ", type: "entity", cost: 2, atk: 2, hp: 2, mob: "minecraft:spider",
+    onSummon: { kind: "bind", target: "enemy" }, text: "召喚時、選んだ相手の\nエンティティを束縛する。" },
+
+  cat: { name: "ネコ", type: "entity", cost: 3, atk: 2, hp: 2, mob: "minecraft:cat",
+    onTurnEnd: { kind: "draw", value: 1 }, text: "自分のターン終了時、\nカードを1枚引く。" },
+  wolf: { name: "オオカミ", type: "entity", cost: 3, atk: 2, hp: 2, mob: "minecraft:wolf",
+    onSummon: { kind: "buffAtk", value: 2, target: "own" }, text: "召喚時、選んだ自分の\nエンティティの攻撃力+2。" },
+  silverfish: { name: "シルバーフィッシュ", type: "entity", cost: 2, atk: 1, hp: 1, mob: "minecraft:silverfish",
+    onSummon: { kind: "summonToken", card: "silverfish", count: 2 }, text: "召喚時、シルバーフィッシュを\n2体召喚する。" },
+  bee: { poisonCard: true, name: "ミツバチ", type: "entity", cost: 1, atk: 1, hp: 1, mob: "minecraft:bee",
+    onSummon: { kind: "poison", target: "enemy" }, text: "召喚時、選んだ相手の\nエンティティに毒を付ける。" },
+  parrot: { name: "オウム", type: "entity", cost: 2, atk: 1, hp: 3, mob: "minecraft:parrot",
+    onAttack: { kind: "draw", value: 1 }, text: "攻撃時、カードを1枚引く。" },
+  pig: { name: "ブタ", type: "entity", cost: 1, atk: 1, hp: 2, mob: "minecraft:pig", keywords: ["taunt"], text: "みがわり" },
+  fox: { name: "キツネ", type: "entity", cost: 3, atk: 2, hp: 3, mob: "minecraft:fox",
+    onAttack: { kind: "stealCard" }, text: "攻撃時、相手のデッキから\nカードを1枚盗んで手札へ。" },
+  sheep: { name: "ヒツジ", type: "entity", cost: 3, atk: 2, hp: 3, mob: "minecraft:sheep", keywords: ["taunt"], text: "みがわり" },
+  nautilus: { name: "オウムガイ", type: "entity", cost: 3, atk: 1, hp: 4, mob: "minecraft:nautilus", fallbackMob: "minecraft:squid", keywords: ["taunt"], text: "みがわり" },
+  llama: { name: "ラマ", type: "entity", cost: 4, atk: 1, hp: 5, mob: "minecraft:llama",
+    onAttack: { kind: "bindTarget" }, text: "攻撃時、攻撃した\nエンティティを束縛する。" },
+  sniffer: { name: "スニッファー", type: "entity", cost: 5, atk: 4, hp: 5, mob: "minecraft:sniffer",
+    onSummon: { kind: "plantRandom", cards: ["torchflower_seed", "pitcher_pod"] }, onTurnEnd: { kind: "plantRandom", cards: ["torchflower_seed", "pitcher_pod"] },
+    text: "召喚時と自分のターン終了時、\n種かさやを1つ召喚する。" },
+  torchflower_seed: { name: "トーチフラワーの種", type: "entity", cost: 1, atk: 0, hp: 1, mob: "mccg:plant", plant: 0, token: true,
+    sprout: { turns: 1, card: "torchflower" }, text: "1ターン後、トーチフラワーを\n手札に加えて枯れる。" },
+  pitcher_pod: { name: "ウツボカズラのさや", type: "entity", cost: 1, atk: 0, hp: 1, mob: "mccg:plant", plant: 1, token: true,
+    sprout: { turns: 1, card: "pitcher_plant" }, text: "1ターン後、ウツボカズラを\n手札に加えて枯れる。" },
+  vex: { name: "ヴェックス", type: "entity", cost: 0, atk: 2, hp: 1, mob: "minecraft:vex", keywords: ["swift"],
+    onTurnEnd: { kind: "selfDestruct" }, text: "自分のターン終了時、\nこのエンティティは消える。" },
+  vex0: { name: "ヴェックス", type: "entity", cost: 0, atk: 2, hp: 1, mob: "minecraft:vex", keywords: ["swift"], token: true, sameAs: "vex",
+    onTurnEnd: { kind: "selfDestruct" }, text: "自分のターン終了時、\nこのエンティティは消える。" },
+  vindicator: { name: "ヴィンディケーター", type: "entity", cost: 5, atk: 5, hp: 3, mob: "minecraft:vindicator",
+    aura: { card: "vex", atk: 1, keyword: "godspeed" }, text: "ヴェックスに攻撃+1と神速\n（何体いても重なる）。" },
+  evoker: { name: "エヴォーカー", type: "entity", cost: 8, atk: 4, hp: 5, mob: "minecraft:evocation_illager", keywords: ["pierce"],
+    onSummon: { kind: "evokerChoice" }, choice: ["コスト0のヴェックスを4枚手札に加える", "空いているマス全部にヴェックスを召喚"],
+    text: "召喚時、どちらか：ヴェックス4枚\nを手札に／空きマスに召喚。" },
+  pillager: { name: "ピリジャー", type: "entity", cost: 3, atk: 2, hp: 2, mob: "minecraft:pillager", keywords: ["sniper"],
+    onSummon: { kind: "addCard", card: "vex", count: 1 }, text: "召喚時、ヴェックスを\n1枚手札に加える。" },
+  pillager_leader: { name: "ピリジャーリーダー", type: "entity", cost: 8, atk: 6, hp: 5, mob: "minecraft:pillager", spawnEvent: "minecraft:promote_to_illager_captain",
+    keywords: ["sniper"], onSummon: { kind: "vexPermanent" }, onDeath: { kind: "delayedDiscount", turns: 4, cat: "illager", value: 2 },
+    text: "召喚時:ヴェックスが消えなくなる\n死亡時:4ターン後、\n邪悪な村人のコスト-2" },
+  ravager: { name: "ラヴェジャー", type: "entity", cost: 7, atk: 4, hp: 9, mob: "minecraft:ravager", keywords: ["taunt"],
+    delayedSummon: { turns: 3, cat: "illager" }, text: "3ターン後、ランダムな邪悪な\n村人を1体召喚する。" },
+  dirt: { name: "土ブロック", type: "entity", cost: 0, atk: 0, hp: 1, mob: "mccg:dirt_block", token: true, text: "建築！で出てくる\nブロック。" },
+
+  // ---------------- スキルカード ----------------
+  adventure: { name: "冒険", type: "skill", cost: 1, effects: [{ kind: "draw", value: 2 }], text: "カードをデッキから\n2枚引く。" },
+  cookie: { name: "クッキー", type: "skill", cost: 0, effects: [{ kind: "cost", value: 1 }], text: "後攻専用カード\nコストを1回復する。", special: "second" },
+  watermelon: { name: "スイカ", type: "skill", cost: 0, effects: [{ kind: "healUnit", value: 1, target: "any" }], text: "選んだエンティティの\nHPを1回復する。" },
+  poppy: { name: "ポピー", type: "skill", cost: 1, effects: [{ kind: "summonRandom", maxCost: 0, count: 2 }], text: "ランダムなコスト0の\nエンティティを2体召喚する。" },
+  snowball: { name: "雪玉", type: "skill", cost: 0, effects: [{ kind: "damage", value: 1, target: "enemyOrPlayer" }], text: "選んだ相手の\nエンティティかプレイヤーに\n1ダメージ。" },
+  milk: { name: "ミルクバケツ", type: "skill", cost: 2, effects: [{ kind: "cleanse", target: "anyOrPlayer" }], text: "選んだエンティティか\nプレイヤーの状態異常を\nすべて治す。" },
+  egg: { name: "卵", type: "skill", cost: 2, effects: [{ kind: "damageUnit", value: 1, target: "enemy" }, { kind: "addCards", card: "chick", count: 2 }],
+    text: "選んだ相手のエンティティに\n1ダメージ。ヒヨコのカードを\n2枚手札に加える。" },
+  recall: { name: "呼び戻し", type: "skill", cost: 2, effects: [{ kind: "recall", target: "own" }], text: "選んだ自分のエンティティを\n手札に戻す。" },
+  swiftness: { name: "俊敏のポーション", type: "skill", cost: 2, effects: [{ kind: "giveSwift", target: "own" }], text: "選んだ自分の\nエンティティに俊敏を付ける。" },
+  bread: { name: "パン", type: "skill", cost: 2, effects: [{ kind: "healUnit", value: 4, target: "any" }], text: "選んだエンティティの\nHPを4回復する。" },
+  sneak_greet: { name: "スニーク挨拶", type: "skill", cost: 3, effects: [{ kind: "steal", maxCost: 2, target: "enemy" }],
+    text: "選んだ相手のコスト2以下の\nエンティティを自分のマスへ。" },
+  weakness: { name: "弱体化のポーション", type: "skill", cost: 2, effects: [{ kind: "weaken", value: 2, target: "enemy" }], text: "選んだ相手の\nエンティティの攻撃力-2。" },
+
+  build: { name: "建築！", type: "skill", cost: 2, effects: [{ kind: "buildRow", card: "dirt", target: "ownRow" }], text: "選んだ自分の横1列の空きに\n土ブロックを召喚する。" },
+  wooden_sword: { name: "木の剣", type: "skill", cost: 1, weapon: true, effects: [{ kind: "weapon", value: 2 }], text: "このターン、自分で1回\n攻撃できる（2ダメージ）。" },
+  observe: { name: "観察", type: "skill", cost: 2, effects: [{ kind: "reveal" }], text: "相手の手札を見る。" },
+  poison_potion: { poisonCard: true, name: "毒のポーション", type: "skill", cost: 1, effects: [{ kind: "poison", target: "enemy" }], text: "選んだ相手の\nエンティティに毒を付ける。" },
+  sweet_berry: { name: "スイートベリー", type: "skill", cost: 1, effects: [{ kind: "berry", heal: 2, damage: 1, target: "any" }], text: "自分のエンティティなら2回復、\n相手のなら1ダメージ。" },
+  trap: { name: "トラップ", type: "skill", cost: 2, effects: [{ kind: "trap", value: 3, target: "enemyEmpty" }], text: "相手の空きマスに見えない罠。\n召喚されたら3ダメージ。" },
+  leather_armor: { name: "革の鎧", type: "skill", cost: 2, effects: [{ kind: "buffHp", value: 3, target: "own" }], text: "選んだ自分の\nエンティティの最大HP+3。" },
+  beacon: { name: "ビーコンオーラ", type: "skill", cost: 7, effects: [{ kind: "beacon", atk: 2, hp: 3 }], choice: ["自分のエンティティ全員 攻撃力+2", "自分のエンティティ全員 最大HP+3"],
+    text: "どちらかを選ぶ：自分の全員\n攻撃力+2 か 最大HP+3（永続）。" },
+  bookshelf: { name: "本棚", type: "skill", cost: 3, effects: [{ kind: "extraDraw", value: 1, turns: 4 }], text: "4ターンの間、自分のターンに\nカードを1枚多く引く。" },
+
+  torchflower: { name: "トーチフラワー", type: "skill", cost: 1, token: true, effects: [{ kind: "damageUnit", value: 3, target: "enemy" }], text: "選んだ相手の\nエンティティに3ダメージ。" },
+  pitcher_plant: { name: "ウツボカズラ", type: "skill", cost: 1, token: true, effects: [{ kind: "draw", value: 2 }], text: "デッキからカードを\n2枚引く。" },
+
+  // ---------------- 仮カード（テスト用）----------------
+  cow: { name: "ウシ", type: "entity", cost: 3, atk: 3, hp: 3, mob: "minecraft:cow", onDeath: { kind: "handDiscount", value: 1 },
+    text: "死亡時:手札のカード全ての\nコスト-1。" },
+  blaze: { name: "ブレイズ", type: "entity", cost: 5, atk: 2, hp: 5, mob: "minecraft:blaze", keywords: ["double", "sniper"], hoverY: 0.3,
+    onSummon: { kind: "catBuff", cat: "nether", atk: 1 }, text: "2回行動・スナイパー\n召喚時:この試合中、自分の\nネザーのエンティティ攻撃力+1" },
+  iron_golem: { name: "アイアンゴーレム", type: "entity", cost: 5, atk: 4, hp: 4, mob: "minecraft:iron_golem", keywords: ["taunt"],
+    onEmerald: { kind: "selfBuff", atk: 1, hp: 1 }, text: "みがわり\nエメラルドを渡すと\n攻撃力+1・HP+1。" },
+  arrow: { name: "矢", type: "skill", cost: 1, effects: [{ kind: "damageUnit", value: 2, target: "enemy" }], text: "選んだ相手の\nエンティティに2ダメージ。" },
+  golden_apple: { name: "金のリンゴ", type: "skill", cost: 3, effects: [{ kind: "heal", value: 5 }, { kind: "draw", value: 1 }], text: "自分のHPを5回復し、\nカードを1枚引く。" },
+  tnt: { name: "TNT", type: "skill", cost: 4, effects: [{ kind: "aoe", value: 2 }], text: "相手のエンティティ全体に\n2ダメージ。" },
+
+  // ---------------- レジェンダリー（デッキに1枚まで）----------------
+  ender_dragon: { name: "エンダードラゴン", type: "entity", cost: 9, atk: 7, hp: 7, mob: "mccg:dragon", keywords: ["legendary"], hoverY: 0.5,
+    onSummon: { kind: "summonToken", card: "end_crystal", count: 2 }, onTurnEnd: { kind: "damageEnemies", value: 1 },
+    text: "レジェンダリー\n召喚時:エンドクリスタル2個召喚\n自分のターン終了時:相手の\nエンティティ全てに1ダメージ" },
+  end_crystal: { name: "エンドクリスタル", type: "entity", cost: 2, atk: 0, hp: 2, mob: "mccg:end_crystal", token: true,
+    onTurnEnd: { kind: "healCard", card: "ender_dragon", value: 2 }, onDeath: { kind: "damageAttacker", value: 2 },
+    text: "自分のターン終了時、自分の\nエンダードラゴンを2回復する。\n死亡時:攻撃したエンティティ\nに2ダメージ" },
+
+  // ---------------- 追加（第5弾）----------------
+  panda: { name: "パンダ", type: "entity", cost: 3, atk: 2, hp: 2, mob: "minecraft:panda", hpAura: { cat: "animal", hp: 1 },
+    text: "場にいる間、自分の動物の\nエンティティ全てのHP+1。" },
+  horse: { name: "ウマ", type: "entity", cost: 5, atk: 7, hp: 3, mob: "minecraft:horse", keywords: ["swift"], text: "俊敏" },
+  donkey: { name: "ロバ", type: "entity", cost: 5, atk: 4, hp: 4, mob: "minecraft:donkey", catAura: { cat: "animal", atk: 1 },
+    text: "場にいる間、自分の動物の\nエンティティ全ての\n攻撃力+1。" },
+  copper_golem: { name: "銅ゴーレム", type: "entity", cost: 4, atk: 3, hp: 4, mob: "minecraft:copper_golem", fallbackMob: "minecraft:iron_golem", keywords: ["taunt"],
+    onSummon: { kind: "tutor" }, text: "みがわり\n召喚時:デッキから好きな\nカードを1枚手札に加える。" },
+  slime_medium: { name: "中スライム", type: "entity", cost: 3, atk: 2, hp: 2, mob: "minecraft:slime", spawnEvent: "minecraft:spawn_medium", summonWithEvent: true,
+    onDeath: { kind: "summonToken", card: "slime", count: 2 }, text: "死亡時:小スライムを自分の\nエリアに2体召喚する。" },
+  endermite: { name: "エンダーマイト", type: "entity", cost: 1, atk: 3, hp: 2, mob: "minecraft:endermite", onAttack: { kind: "oppDraw", value: 1 },
+    text: "攻撃時:相手はカードを\n1枚引く。" },
+  armadillo: { name: "アルマジロ", type: "entity", cost: 3, atk: 1, hp: 4, mob: "minecraft:armadillo", damageCap: 1, text: "受けるダメージを\n1に減らす。" },
+  armor_stand: { name: "防具立て", type: "entity", cost: 0, atk: 0, hp: 2, mob: "minecraft:armor_stand", keywords: ["taunt"], text: "みがわり" },
+  mule: { name: "ラバ", type: "entity", cost: 8, atk: 4, hp: 0, mob: "minecraft:mule", keywords: ["swift"], hpFromAnimals: true,
+    text: "俊敏\nこの試合中に自分のエリアに\n召喚された動物の数だけHP+1" },
+
+  bundle: { name: "バンドル", type: "skill", cost: 2, effects: [{ kind: "tutor" }], text: "デッキから好きなカードを\n1枚手札に加える。" },
+  iron_sword: { name: "鉄の剣", type: "skill", cost: 3, weapon: true, effects: [{ kind: "weapon", value: 3, uses: 2 }],
+    text: "自分で攻撃できる（2回使用\nすると壊れる）3ダメージ。" },
+  shield: { name: "盾", type: "skill", cost: 4, effects: [{ kind: "shield", target: "own" }], text: "選んだ自分のエンティティは\n次の相手のターン、受ける\nダメージ-2。" },
+  storage: { name: "倉庫", type: "skill", cost: 5, effects: [{ kind: "draw", value: 5 }, { kind: "endTurn" }], text: "カードを5枚引く。\nその後すぐにターンを終える。" },
+  wait_order: { name: "待機命令", type: "skill", cost: 3, effects: [{ kind: "giveTaunt", target: "own" }], text: "選んだ自分のエンティティに\nみがわりを付ける。" },
+
+  // ---------------- 追加（第6弾）----------------
+  guardian: { name: "ガーディアン", type: "entity", cost: 3, atk: 3, hp: 3, mob: "minecraft:guardian", keywords: ["pierce"], counterBonus: 1,
+    text: "貫通\n反撃する時、追加で\n1ダメージ与える。" },
+  elder_guardian: { name: "エルダーガーディアン", type: "entity", cost: 6, atk: 4, hp: 4, mob: "minecraft:elder_guardian", keywords: ["legendary", "pierce"], hoverY: 0.3,
+    onSummon: { kind: "enemyAtkDown", value: 2 }, text: "レジェンダリー・貫通\n召喚時:相手のエンティティ\n全ての攻撃力-2。" },
+  dolphin: { name: "イルカ", type: "entity", cost: 3, atk: 2, hp: 2, mob: "minecraft:dolphin", onSummon: { kind: "drawCat", cat: "aquatic", count: 2 },
+    text: "召喚時:デッキから水生生物\nのカードを2枚引く。" },
+  axolotl: { name: "ウーパールーパー", type: "entity", cost: 4, atk: 3, hp: 3, mob: "minecraft:axolotl", onSummon: { kind: "buffRandomCat", cat: "aquatic", count: 3, atk: 1, hp: 1 },
+    text: "召喚時:ランダムな自分の\n水生生物3体の\n攻撃力+1・HP+1。" },
+  snow_golem: { name: "スノーゴーレム", type: "entity", cost: 4, atk: 2, hp: 4, mob: "minecraft:snow_golem", onDeath: { kind: "addCards", card: "snowball", count: 3 },
+    text: "死亡時:雪玉のカードを\n3枚手札に加える。" },
+  phantom: { name: "ファントム", type: "entity", cost: 3, atk: 0, hp: 2, mob: "minecraft:phantom", keywords: ["godspeed"], atkPerPlayed: true, hoverY: 0.6,
+    text: "神速\n召喚したターンに使った\nエンティティカードの枚数だけ\n攻撃力+1（ずっと残る）。" },
+  summon_ritual: { name: "召喚の儀式", type: "skill", cost: 2, effects: [{ kind: "addCards", card: "vex", count: 2 }], text: "ヴェックスのカードを\n2枚手札に加える。" },
+  mace: { name: "メイス", type: "skill", cost: 5, weapon: true, effects: [{ kind: "destroy", target: "any" }], text: "選んだエンティティを\n死亡させる。" },
+  raid: { name: "襲撃", type: "skill", cost: 10, effects: [{ kind: "raid", cat: "illager", count: 3, atk: 1, hp: 1, turns: 3 }],
+    text: "デッキから邪悪な村人を3体\n召喚。3ターンの間、邪悪な\n村人の攻撃力+1・HP+1。" },
+  trail_ruins: { name: "トレイル遺跡", type: "skill", cost: 3, effects: [{ kind: "drawCost", cost: 0, count: 5 }], text: "デッキからコスト0の\nカードを5枚引く。" },
+  boat: { name: "ボート", type: "skill", cost: 2, effects: [{ kind: "bind", target: "enemy", turns: 2 }], text: "選んだ相手の\nエンティティを2ターン\n束縛する。" },
+  leaping_potion: { name: "跳躍のポーション", type: "skill", cost: 2, effects: [{ kind: "handDiscount", value: 1 }], text: "手札のカード全ての\nコスト-1。" },
+
+  // ---------------- フィールドカード（自分のエリアの見た目と効果が変わる。効果は重ならない）----------------
+  mansion: { name: "森の洋館", type: "skill", field: true, cost: 4, effects: [{ kind: "terrain", card: "mansion" }],
+    terrain: { cat: "illager", cost: -1, atk: 1, hp: 1 }, text: "フィールド\n自分の邪悪な村人のコスト-1・\n攻撃力+1・HP+1。" },
+  monument: { name: "海底神殿", type: "skill", field: true, cost: 7, effects: [{ kind: "terrain", card: "monument" }],
+    terrain: { endTurnSummon: "guardian", cat: "aquatic", atk: 1, hp: 1 }, text: "フィールド\nターン終了時、ガーディアンを\n召喚する。自分の水生生物の\n攻撃力+1・HP+1。" },
+
+  // ---------------- 追加（第7弾：海・ネザー・ウィザー）----------------
+  trident: { name: "トライデント", type: "skill", cost: 7, effects: [{ kind: "trident", value: 1, per: 2 }], weapon: true,
+    text: "相手のエンティティかプレイヤー\nに1ダメージ。この試合で水生\n生物を2回召喚するごとに\nダメージの回数+1。" },
+  conduit: { name: "コンジットオーラ", type: "skill", cost: 5, effects: [{ kind: "catBuff", cat: "aquatic", atk: 1, hp: 1, swift: true }],
+    text: "この試合中、自分の水生生物は\n攻撃力+1・HP+1・俊敏\n（2回目からは神速）。" },
+  squid: { name: "イカ", type: "entity", cost: 3, atk: 2, hp: 2, mob: "minecraft:squid", onSummon: { kind: "summonRandomCat", cat: "aquatic", maxCost: 1 },
+    text: "召喚時:自分のエリアに\nランダムなコスト1以下の\n水生生物を召喚する。" },
+  glow_squid: { name: "ヒカリイカ", type: "entity", cost: 4, atk: 2, hp: 3, mob: "minecraft:glow_squid", onSummon: { kind: "damageByCatHand", cat: "aquatic", target: "any" },
+    text: "召喚時:手札の水生生物の\n枚数だけ、選んだエンティティ\nにダメージ。" },
+  turtle: { name: "カメ", type: "entity", cost: 4, atk: 1, hp: 2, mob: "minecraft:turtle", keywords: ["taunt"], hpAura: { cat: "aquatic", hp: 1 },
+    text: "みがわり\n場にいる間、自分の水生生物\nのHP+1。" },
+  outpost: { name: "前哨基地", type: "skill", cost: 3, effects: [{ kind: "timedGift", card: "outpost", cat: "illager", turns: 3, discount: 1 }],
+    text: "3ターンの間、ターン終了時\nにランダムな邪悪な村人を\n手札に加え、そのコスト-1。" },
+  ominous_potion: { name: "不吉なポーション", type: "skill", cost: 4, effects: [{ kind: "handDiscount", value: 2, cat: "illager" }],
+    text: "手札の邪悪な村人の\nコスト-2。" },
+  orbital_strike: { name: "軌道爆撃砲", type: "skill", cost: 9, effects: [{ kind: "destroyAll" }], text: "全てのエンティティを\n死亡させる。" },
+  ranch: { name: "牧場", type: "skill", cost: 2, effects: [{ kind: "timedGift", card: "ranch", cat: "animal", maxCost: 2, turns: 4 }],
+    text: "4ターンの間、ターン終了時\nにランダムなコスト2以下の\n動物を手札に加える。" },
+  diamond_sword: { name: "ダイヤモンドの剣", type: "skill", cost: 7, effects: [{ kind: "weapon", value: 4, uses: 4 }],
+    text: "自分で攻撃できる（4回使用\nすると壊れる）4ダメージ。" },
+  tamed_wolf: { name: "なつかせたオオカミ", type: "entity", cost: 3, atk: 2, hp: 4, mob: "minecraft:wolf", spawnEvent: "mccg:tame", summonWithEvent: true, followPlayer: true,
+    text: "プレイヤーが攻撃した時、\nこのエンティティも攻撃する\n（反撃を受けない）。" },
+  wither_skeleton: { name: "ウィザースケルトン", type: "entity", cost: 5, atk: 5, hp: 3, mob: "minecraft:wither_skeleton", onSummon: { kind: "damageAllByAttacks" },
+    text: "召喚時:この試合で自分が攻撃\nした回数だけ、相手のエンティ\nティ全てにダメージ。" },
+  slime_large: { name: "大スライム", type: "entity", cost: 6, atk: 3, hp: 3, mob: "minecraft:slime", spawnEvent: "spawn_large", summonWithEvent: true,
+    onDeath: { kind: "summonToken", card: "slime_medium", count: 2 }, text: "死亡時:中スライムを自分の\nエリアに2体召喚する。" },
+  zombie_piglin: { name: "ゾンビピグリン", type: "entity", cost: 3, atk: 1, hp: 4, mob: "minecraft:zombie_pigman", onDamagedAtk: 3,
+    text: "ダメージを受けた時、\n攻撃力+3。" },
+  ghast: { name: "ガスト", type: "entity", cost: 4, atk: 5, hp: 3, mob: "minecraft:ghast", keywords: ["sniper"], noCounterBack: true, hoverY: 0.8,
+    text: "スナイパー\n後列にいる時は、攻撃しても\n反撃を受けない。" },
+  strider: { name: "ストライダー", type: "entity", cost: 2, atk: 2, hp: 2, mob: "minecraft:strider", onSummon: { kind: "catBuff", cat: "nether", hp: 1 },
+    text: "召喚時:この試合中、自分の\nネザーのエンティティHP+1。" },
+  nether_gate: { name: "ネザーゲート", type: "skill", cost: 4, effects: [{ kind: "drawCat", cat: "nether", count: 3, discount: 1 }],
+    text: "デッキからネザーのカードを\n3枚引き、そのコスト-1。" },
+  wither: { name: "ウィザー", type: "entity", cost: 8, atk: 2, hp: 4, mob: "minecraft:wither", keywords: ["legendary", "swift", "double", "sniper"], noCounter: true, hoverY: 0.4,
+    onSummon: { kind: "frontSkeleton", card: "wither_skeleton" }, onDeath: { kind: "addCards", card: "wither_angry", count: 1 },
+    text: "レジェンダリー・俊敏・2回行動\nスナイパー・反撃を受けない\n後列に召喚時:前にウィザースケ\nルトン。死亡時:怒りのウィザー" },
+  wither_angry: { name: "怒りのウィザー", type: "entity", cost: 7, atk: 7, hp: 6, mob: "mccg:wither_angry", token: true, keywords: ["legendary", "pierce", "swift"], hoverY: 0.4,
+    onSummon: { kind: "giveOpp", card: "wither_rose", count: 3 }, text: "レジェンダリー・貫通・俊敏\n召喚時:相手の手札に\nウィザーローズを3枚加える。" },
+  wither_rose: { name: "ウィザーローズ", type: "skill", cost: 2, token: true, roseDamage: 1, effects: [{ kind: "none" }],
+    text: "使っても何も起きない。\n手札に来て2ターン後も手札に\nあると、自分に1ダメージ。" },
+
+  // ---------------- 追加（第8弾：村人とエメラルド）----------------
+  emerald: { name: "エメラルド", type: "skill", notSkill: true, noDeck: true, cost: 0, stack: true, effects: [{ kind: "emerald", target: "villager" }],
+    text: "村人などに渡すと、その\nエンティティの効果が出る。\n（重ねて持てる）" },
+  helping: { name: "おてつだい", type: "skill", cost: 1, effects: [{ kind: "addCards", card: "emerald", count: 2 }], text: "エメラルドを2枚\n手札に加える。" },
+  farmer: { name: "農民", type: "entity", cost: 1, atk: 1, hp: 1, mob: "minecraft:villager_v2", spawnEvent: "mccg:prof_1", summonWithEvent: true, emeraldOnSummon: true, onEmerald: { kind: "healAll", value: 1 },
+    text: "召喚時:エメラルドを1枚得る\nエメラルド:自分のエンティティ\n全てを1回復。" },
+  shepherd: { name: "羊飼い", type: "entity", cost: 4, atk: 2, hp: 3, mob: "minecraft:villager_v2", spawnEvent: "mccg:prof_3", summonWithEvent: true, emeraldOnSummon: true, onEmerald: { kind: "summonCard", card: "sheep" },
+    text: "召喚時:エメラルドを1枚得る\nエメラルド:ヒツジを自分の\nエリアに1体召喚。" },
+  librarian: { name: "司書", type: "entity", cost: 1, atk: 1, hp: 2, mob: "minecraft:villager_v2", spawnEvent: "mccg:prof_5", summonWithEvent: true, emeraldOnSummon: true, onEmerald: { kind: "draw", value: 1 },
+    text: "召喚時:エメラルドを1枚得る\nエメラルド:カードを1枚引く。" },
+  cartographer: { name: "製図家", type: "entity", cost: 4, atk: 2, hp: 2, mob: "minecraft:villager_v2", spawnEvent: "mccg:prof_6", summonWithEvent: true, emeraldOnSummon: true, onEmerald: { kind: "drawHighest" },
+    text: "召喚時:エメラルドを1枚得る\nエメラルド:デッキで一番コスト\nの高いカードを手札に加える。" },
+  weaponsmith: { name: "武器鍛冶", type: "entity", cost: 3, atk: 3, hp: 2, mob: "minecraft:villager_v2", spawnEvent: "mccg:prof_9", summonWithEvent: true, emeraldOnSummon: true, onEmerald: { kind: "buffTarget", atk: 2, target: "own" }, emeraldMax: 5,
+    text: "召喚時:エメラルドを1枚得る\nエメラルド:選んだ自分の\nエンティティの攻撃力+2。\n（1ターンに5回まで）" },
+  armorer: { name: "防具鍛冶", type: "entity", cost: 3, atk: 2, hp: 3, mob: "minecraft:villager_v2", spawnEvent: "mccg:prof_8", summonWithEvent: true, emeraldOnSummon: true, onEmerald: { kind: "buffTarget", hp: 2, target: "own" }, emeraldMax: 5,
+    text: "召喚時:エメラルドを1枚得る\nエメラルド:選んだ自分の\nエンティティのHP+2。\n（1ターンに5回まで）" },
+  cleric: { name: "司祭", type: "entity", cost: 3, atk: 2, hp: 2, mob: "minecraft:villager_v2", spawnEvent: "mccg:prof_7", summonWithEvent: true, emeraldOnSummon: true, onEmerald: { kind: "buffTarget", atk: 1, hp: 1, target: "own" }, emeraldMax: 5,
+    text: "召喚時:エメラルドを1枚得る\nエメラルド:選んだ自分の\nエンティティ攻撃力+1・HP+1。\n（1ターンに5回まで）" },
+  toolsmith: { name: "道具鍛冶", type: "entity", cost: 2, atk: 2, hp: 2, mob: "minecraft:villager_v2", spawnEvent: "mccg:prof_10", summonWithEvent: true, emeraldOnSummon: true, onEmerald: { kind: "drawSkill", count: 1 },
+    text: "召喚時:エメラルドを1枚得る\nエメラルド:デッキからスキル\nカードを1枚引く。" },
+  wandering_trader: { name: "行商人", type: "entity", cost: 5, atk: 2, hp: 2, mob: "minecraft:wandering_trader", emeraldOnSummon: true,
+    onSummon: { kind: "summonToken", card: "trader_llama", count: 1 }, onEmerald: { kind: "randomCards", count: 3 }, onDeath: { kind: "vanishCard", card: "trader_llama" },
+    text: "召喚時:行商人のラマを召喚、\nエメラルドを1枚得る\nエメラルド:ランダムなカード\nを3枚手札に加える。" },
+  trader_llama: { name: "行商人のラマ", type: "entity", cost: 2, atk: 2, hp: 3, mob: "minecraft:trader_llama", token: true,
+    text: "自分の行商人が死亡すると\n消える。" },
+  hero_of_village: { name: "村の英雄", type: "skill", cost: 8, effects: [{ kind: "addCards", card: "emerald", count: 5 }], text: "エメラルドを5枚\n手札に加える。" },
+  village_meeting: { name: "村の集会", type: "skill", cost: 2, effects: [{ kind: "drawCat", cat: "villager", count: 3 }], text: "デッキから村人のカードを\n3枚引く。" },
+  bell: { name: "ベル", type: "skill", cost: 3, effects: [{ kind: "bell", cat: "villager", draw: 1 }],
+    text: "この試合中、自分の村人の\nカード全てのコスト-1。\nカードを1枚引く。" },
+  warden: { name: "ウォーデン", type: "entity", cost: 20, atk: 9, hp: 10, mob: "minecraft:warden", keywords: ["legendary", "swift"], costPerDeath: true,
+    text: "レジェンダリー・俊敏\nこの試合で死亡した自分の\nエンティティの数だけコスト-1。" },
+  respawn: { name: "リスポーン", type: "skill", cost: 3, effects: [{ kind: "respawn", count: 3 }],
+    text: "この試合で死亡した自分の\nエンティティを、コストの低い\n順に3体復活させる。" },
+  big_trade: { name: "大交易", type: "skill", cost: 4, requireDeckCat: { cat: "villager", count: 6, label: "村人カード" },
+    effects: [{ kind: "draw", value: 2 }, { kind: "addCards", card: "emerald", count: 2 }],
+    text: "最初のデッキに村人が6枚以上\nある時だけ使える。カードを2枚\n引きエメラルドを2枚加える。" },
+
+  // ---------------- 追加（第9弾：フィールド）----------------
+  village: { name: "村", type: "skill", field: true, cost: 3, effects: [{ kind: "terrain", card: "village" }],
+    terrain: { endTurnDraw: 1, cat: "villager", atk: 1, hp: 1 }, text: "フィールド\nターン終了時、カードを1枚\n引く。自分の村人の\n攻撃力+1・HP+1。" },
+  ocean: { name: "海", type: "skill", field: true, cost: 4, effects: [{ kind: "terrain", card: "ocean" }, { kind: "drawCat", cat: "aquatic", count: 2 }],
+    terrain: { cat: "aquatic", cost: -1 }, text: "フィールド\n使った時、デッキから水生生物\nを2枚引く。自分の水生生物の\nコスト-1。" },
+  plains: { name: "平原", type: "skill", field: true, cost: 3, effects: [{ kind: "terrain", card: "plains" }],
+    terrain: { endTurnAnimal: 2, endTurnDrawCat: "animal" }, text: "フィールド\nターン終了時、ランダムなコスト\n2以下の動物を召喚し、デッキ\nから動物を1枚引く。" },
+
+  // ---------------- 追加（第10弾）----------------
+  goat: { name: "ヤギ", type: "entity", cost: 3, atk: 3, hp: 2, mob: "minecraft:goat", keywords: ["swift"], onAttack: { kind: "millOpp", value: 1 },
+    text: "俊敏\n攻撃時、相手のデッキから\nランダムなカードを1枚削除。" },
+  goat_horn: { name: "角笛", type: "skill", cost: 3, effects: [{ kind: "bothDraw", value: 3 }], text: "両プレイヤーは\nカードを3枚引く。" },
+  wind_charge: { name: "ウインドチャージ", type: "skill", cost: 2, effects: [{ kind: "recall", target: "enemy" }], text: "選んだ相手のエンティティを\n相手の手札に戻す。" },
+  ocelot: { name: "ヤマネコ", type: "entity", cost: 4, atk: 1, hp: 2, mob: "minecraft:ocelot", keywords: ["swift", "double"], onAttack: { kind: "millOpp", value: 1, onlyPlayer: true },
+    text: "俊敏・2回行動\n相手プレイヤーを攻撃した時、\n相手のデッキからランダムな\nカードを1枚削除。" },
+  breeze: { name: "ブリーズ", type: "entity", cost: 3, atk: 2, hp: 4, mob: "minecraft:breeze", onTurnEnd: { kind: "millOpp", value: 2 },
+    text: "自分のターン終了時、\n相手のデッキからランダムな\nカードを2枚削除。" },
+  present_chest: { name: "プレゼントチェスト", type: "skill", cost: 8, effects: [{ kind: "drawUntil", left: 5 }], text: "両プレイヤーは、デッキの\n残りが5枚になるまで\nカードを引く。" },
+  battle_prep: { name: "戦闘準備", type: "skill", cost: 2, effects: [{ kind: "drawWeapon", count: 2 }], text: "デッキから武器カードを\n2枚引く。" },
+  strength_potion: { name: "力のポーション", type: "skill", cost: 2, effects: [{ kind: "strength", value: 2, target: "ownOrPlayer" }],
+    text: "選んだ自分のエンティティか\n自分のプレイヤーの\n攻撃力+2。" },
+  bow: { name: "弓", type: "skill", cost: 3, weapon: true, effects: [{ kind: "weapon", value: 1, uses: 2, noCounter: true }],
+    text: "自分で攻撃できる（2回使用\nすると壊れる）1ダメージ。\n反撃を受けない。" },
+  crossbow: { name: "クロスボウ", type: "skill", cost: 6, weapon: true, effects: [{ kind: "weapon", value: 3, uses: 3, noCounter: true, pierce: true }],
+    text: "自分で攻撃できる（3回使用\nすると壊れる）3ダメージ。\n反撃を受けない・貫通。" },
+  curse_vanishing: { name: "消滅の呪い", type: "skill", cost: 5, effects: [{ kind: "vanishCurse", value: 1 }],
+    text: "この試合中、相手のターン開始\n時、相手のデッキからランダム\nなカードを1枚削除（重なる）。" },
+  frog: { name: "カエル", type: "entity", cost: 5, atk: 1, hp: 2, mob: "minecraft:frog", onSummon: { kind: "frogEat" },
+    text: "召喚時、全てのスライム・マグマ\nキューブとコスト0のエンティ\nティを死亡させ、その数だけ\n攻撃力+1・HP+1。" },
+  npc: { name: "NPC", type: "entity", cost: 2, atk: 2, hp: 3, mob: "minecraft:npc", asPlayer: true,
+    text: "このエンティティの攻撃は\n自分のプレイヤーの攻撃\nとして数える。" },
+  netherite_axe: { name: "ネザライトの斧", type: "skill", cost: 10, weapon: true, effects: [{ kind: "axeAll" }],
+    text: "この試合で自分のプレイヤー\nが攻撃した回数だけ、相手の\nプレイヤーにダメージ。" },
+  war_horn: { name: "戦者の角笛", type: "skill", cost: 2, weapon: true, effects: [{ kind: "horn", value: 1 }],
+    text: "この試合中、毎ターン自分で\n1回攻撃できる（1ダメージ）。\n武器があれば攻撃力を合わせる。" },
+  steve: { name: "スティーブ", type: "entity", cost: 4, atk: 2, hp: 5, mob: "mccg:steve", yawOffset: 180, keywords: ["legendary"], asPlayer: true,
+    onSummon: { kind: "summonToken", card: "barrel", count: 2, front: true }, onDeath: { kind: "addCards", card: "iron_sword", count: 1 },
+    text: "レジェンダリー\n召喚時:樽を2体召喚。攻撃は\nプレイヤーの攻撃として数える\n死亡時:鉄の剣を手札に加える" },
+  alex: { name: "アレックス", type: "entity", cost: 4, atk: 4, hp: 2, mob: "mccg:alex", keywords: ["legendary", "sniper"], noCounter: true, asPlayer: true,
+    onSummon: { kind: "addCards", card: "bow", count: 1, free: true }, onDeath: { kind: "hitByAttacks", value: 2 },
+    text: "レジェンダリー・スナイパー\n反撃なし。召喚時:0コストの弓\n死亡時:プレイヤーの攻撃回数\nだけランダムに2ダメージ" },
+  barrel: { name: "樽", type: "entity", cost: 0, atk: 0, hp: 4, mob: "mccg:barrel", token: true, keywords: ["taunt"], onDeath: { kind: "draw", value: 1 },
+    text: "みがわり\n死亡時、カードを1枚引く。" },
+
+  // ---------------- 追加（第11弾：アンデッド・マグマ・毒）----------------
+  herobrine: { name: "ヘロブライン", type: "entity", cost: 8, atk: 6, hp: 5, mob: "mccg:herobrine", yawOffset: 180, keywords: ["legendary"],
+    onSummon: { kind: "discountHandCat", cat: "undead", value: 5 }, undeadAura: 2,
+    text: "レジェンダリー 召喚時:手札の\nアンデッドのコスト-5。場にいる\n間、アンデッドが召喚されると\nランダムに2ダメージ" },
+  monster_spawner: { name: "モンスタースポナー", type: "skill", cost: 4, effects: [{ kind: "timedDrawCat", cat: "undead", turns: 3 }],
+    text: "3ターンの間、自分のターン\n終了時にデッキからアンデッド\nを1枚引く。" },
+  baby_zombie: { name: "子供ゾンビ", type: "entity", cost: 2, atk: 2, hp: 3, mob: "minecraft:zombie", spawnEvent: "minecraft:as_baby", keywords: ["swift"], text: "俊敏" },
+  chicken_jockey: { name: "チキンジョッキー", type: "entity", cost: 5, atk: 2, hp: 2, mob: "minecraft:chicken", rider: { mob: "minecraft:zombie", event: "minecraft:as_baby" },
+    onDeath: { kind: "summonCards", cards: ["baby_zombie", "chicken"] }, text: "死亡時、子供ゾンビとニワトリ\nを自分のエリアに召喚する。" },
+  giant_zombie: { name: "ジャイアントゾンビ", type: "entity", cost: 6, atk: 2, hp: 0, mob: "minecraft:zombie", spawnEvent: "mccg:giant", labelY: 3.0, keywords: ["taunt"], hpFromDeaths: true, hpOnOwnDeath: 1,
+    text: "みがわり\n死亡した自分のアンデッドの\n数だけHP+1。\n（場にいる間も増える）" },
+  zombie_raid: { name: "ゾンビ襲撃", type: "skill", cost: 6, effects: [{ kind: "addCards", card: "zombie", count: 2 }, { kind: "catBuff", cat: "undead", atk: 1, hp: 1 }],
+    text: "ゾンビを2枚手札に加える。\nこの試合中、自分のアンデッド\nは攻撃力+1・HP+1。" },
+  drowned: { name: "ドラウンド", type: "entity", cost: 3, atk: 3, hp: 3, mob: "minecraft:drowned",
+    choice: ["次に出すアンデッドを強化", "次に出す水生生物を強化"], onSummon: { kind: "nextBuffChoice", cats: ["undead", "aquatic"], atk: 1, hp: 1 },
+    text: "召喚時に選ぶ:次に出すアンデッド\nか水生生物のエンティティの\n攻撃力+1・HP+1。" },
+  magma_small: { name: "小マグマキューブ", type: "entity", cost: 2, atk: 1, hp: 2, mob: "minecraft:magma_cube", spawnEvent: "minecraft:spawn_small", summonWithEvent: true,
+    onDeath: { kind: "magma", burn: 1 }, text: "死亡時、ランダムな相手の\nエンティティ1体を炎上させる。" },
+  magma_medium: { name: "中マグマキューブ", type: "entity", cost: 5, atk: 2, hp: 3, mob: "minecraft:magma_cube", spawnEvent: "minecraft:spawn_medium", summonWithEvent: true,
+    onDeath: { kind: "magma", burn: 1, card: "magma_small", count: 2 }, text: "死亡時、ランダムな相手の\nエンティティ1体を炎上させ、\n小マグマキューブを2体召喚。" },
+  magma_large: { name: "大マグマキューブ", type: "entity", cost: 9, atk: 4, hp: 5, mob: "minecraft:magma_cube", spawnEvent: "minecraft:spawn_large", summonWithEvent: true,
+    onDeath: { kind: "magma", burn: 1, card: "magma_medium", count: 2 }, text: "死亡時、ランダムな相手の\nエンティティ1体を炎上させ、\n中マグマキューブを2体召喚。" },
+  totem: { name: "不死のトーテム", type: "skill", cost: 3, effects: [{ kind: "totem", target: "own" }],
+    text: "選んだ自分のエンティティは\n死亡すると、同じ場所に復活\nする（死亡時の効果も出る）。" },
+  weakness_curse: { name: "衰弱のポーション", type: "skill", cost: 5, effects: [{ kind: "drawPain", value: 1 }],
+    text: "この試合中、相手がカードを\n2枚引くたびに、相手は\n1ダメージを受ける。\n（重ねても4ダメージまで）" },
+  lethal_poison: { name: "致死毒", type: "skill", cost: 5, poisonCard: true, effects: [{ kind: "poisonBonus", value: 1 }],
+    text: "この試合中、相手が受ける\n毒のダメージ+1（重なる）。" },
+  lingering_poison: { name: "毒の残留ポーション", type: "skill", cost: 3, poisonCard: true, effects: [{ kind: "poisonAll" }],
+    text: "相手の全てのエンティティ\nに毒を付ける。" },
+  poison_potato: { name: "毒ジャガイモのオーラ", type: "skill", cost: 3, poisonCard: true, effects: [{ kind: "potatoAura" }],
+    text: "この試合中、2ターンごとに\n毒を受けている相手全てに\n毒のダメージを与える。\n（重ねると毎ターン）" },
+  pufferfish: { name: "フグ", type: "entity", cost: 3, atk: 1, hp: 1, mob: "minecraft:pufferfish", poisonCard: true,
+    onSummon: { kind: "summonToken", card: "pufferfish", count: 1 }, poisonAttacker: true,
+    text: "召喚時、フグをもう1体召喚。\nこのエンティティを攻撃した\nエンティティに毒を付ける。" },
+  cave_spider: { name: "洞窟グモ", type: "entity", cost: 6, atk: 4, hp: 4, mob: "minecraft:cave_spider", poisonCard: true,
+    onSummon: { kind: "poisonPlayer" }, text: "召喚時、相手プレイヤーに\n毒を付ける。" },
+  bogged: { name: "ボグド", type: "entity", cost: 3, atk: 2, hp: 4, mob: "minecraft:bogged", poisonCard: true, keywords: ["sniper"], noCounterBack: true, onAttack: { kind: "poisonTarget" },
+    text: "スナイパー\n攻撃時、攻撃した\nエンティティに毒を付ける。\n後列にいる時は反撃を受けない。" },
+  witch_research: { name: "ウィッチの研究", type: "skill", cost: 2, effects: [{ kind: "drawPoison", count: 2 }],
+    text: "デッキから毒に関係する\nカードを2枚引く。" },
+
+  // ---------------- 追加（第12弾：スキル・ジ・エンド）----------------
+  healing_potion: { name: "治癒のポーション", type: "skill", cost: 3, effects: [{ kind: "healTarget", value: 5, target: "ownOrPlayer" }],
+    text: "選んだ自分のエンティティか\n自分のプレイヤーを\n5回復する。" },
+  slowness_potion: { name: "鈍足のポーション", type: "skill", cost: 2, effects: [{ kind: "skipDraw" }], text: "相手は次のターンの\nはじめにカードを引けない。" },
+  witch: { name: "ウィッチ", type: "entity", cost: 3, atk: 2, hp: 3, mob: "minecraft:witch", onTurnEnd: { kind: "healSelf", value: 1 }, skillBoost: 1,
+    text: "自分のターン終了時、1回復。\n場にいる間、自分のスキル\nカードの効果+1。" },
+  polar_bear: { name: "シロクマ", type: "entity", cost: 5, atk: 6, hp: 3, mob: "minecraft:polar_bear",
+    onSummon: { kind: "addCards", card: "snowball", count: 1 }, onDeath: { kind: "addCards", card: "snowball", count: 1 },
+    text: "召喚時と死亡時、雪玉を\n手札に加える。" },
+  mooshroom: { name: "ムーシュルーム", type: "entity", cost: 2, atk: 2, hp: 3, mob: "minecraft:mooshroom", skillDiscount: 1,
+    text: "場にいる間、自分の\nスキルカードのコスト-1。" },
+  brown_mooshroom: { name: "茶色のムーシュルーム", type: "entity", cost: 2, atk: 3, hp: 2, mob: "minecraft:mooshroom", spawnEvent: "mccg:brown",
+    onSummon: { kind: "drawType", cardType: "skill", count: 1, discount: 1 }, text: "召喚時、デッキからスキル\nカードを1枚引き、その\nカードのコスト-1。" },
+  nether_field: { name: "ネザー", type: "skill", field: true, cost: 5, effects: [{ kind: "terrain", card: "nether_field" }],
+    terrain: { cat: "nether", cost: -1, atk: 1, hp: 1 }, text: "フィールド\n自分のネザーのカードの\nコスト-1・攻撃力+1・HP+1。" },
+  the_end: { name: "ジ・エンド", type: "skill", field: true, cost: 5, choice: ["ドラゴンブレス", "コーラスフルーツ", "エンダーパール"], effects: [{ kind: "terrain", card: "the_end" }, { kind: "endGift" }],
+    terrain: { skillBoost: 1, endGift: true }, text: "フィールド\nスキルの効果+1。使った時と\nターン終了時に選ぶ（前と別）:\nドラゴンブレス・コーラス\nフルーツ・エンダーパール" },
+  end_portal: { name: "未開放のエンドポータル", type: "skill", cost: 5, keywords: ["legendary"], effects: [{ kind: "endPortal", count: 12 }],
+    text: "レジェンダリー\nデッキにエンダーアイを12枚\n混ぜる。全てのエンダーアイを\n使ったら、この試合に勝利。" },
+  ender_eye: { name: "エンダーアイ", type: "skill", cost: 1, token: true, needPortal: true, effects: [{ kind: "enderEye" }],
+    text: "未開放のエンドポータルに\nはめる。全部はめると勝利。\n1ターンに3回まで使える。" },
+  the_shift: { name: "ザ・シフト", type: "skill", cost: 20, keywords: ["legendary"], costPerSkill: true, effects: [{ kind: "theShift2", cost: 10, count: 8 }],
+    text: "レジェンダリー\nスキルを使うたびコスト-1。\nコストを10回復し、ランダムな\nスキルカードを8枚手札に\n加える（ザ・シフト以外）。" },
+  brewing_stand: { name: "醸造台", type: "skill", cost: 3, effects: [{ kind: "drawType", cardType: "skill", count: 2 }], text: "デッキからスキルカードを\n2枚引く。" },
+  enderman: { name: "エンダーマン", type: "entity", cost: 7, atk: 0, hp: 6, mob: "minecraft:enderman", keywords: ["swift"], atkPerSkill: 2,
+    text: "俊敏\nこの試合で自分がスキルを\n2回使うたびに攻撃力+1。" },
+  shulker: { name: "シュルカー", type: "entity", cost: 5, atk: 3, hp: 6, mob: "minecraft:shulker", keywords: ["taunt", "sniper"], skillAttack: true,
+    text: "みがわり・スナイパー\n攻撃はスキルの攻撃とみなす\n（スキルの効果+1が乗る）。" },
+  allay: { name: "アレイ", type: "entity", cost: 2, atk: 2, hp: 3, mob: "minecraft:allay", hoverY: 0.4, onSummon: { kind: "allay" }, onTurnEnd: { kind: "allayGive" },
+    text: "召喚時、手札のカードを1枚\n選んで消す。自分のターン\n終了時、そのカードと同じ\nカードを1枚手札に加える。" },
+  cake: { name: "ケーキ", type: "skill", cost: 5, effects: [{ kind: "healAllOwn", value: 7 }], text: "自分のエンティティ全ての\nHPを7回復する。" },
+  glow_berries: { name: "グロウベリー", type: "skill", cost: 0, effects: [{ kind: "cost", value: 1 }], text: "コストを1回復する。" },
+  pumpkin_pie: { name: "パンプキンパイ", type: "skill", cost: 5, effects: [{ kind: "healFull", target: "own" }], text: "選んだ自分の\nエンティティのHPを\n全回復する。" },
+  glistering_melon: { name: "きらめくスイカ", type: "skill", cost: 2, effects: [{ kind: "drawReturn", value: 4, ret: 4 }], text: "カードを4枚引き、\nその後手札から選んだ\n4枚をデッキに戻す。" },
+  branch_mining: { name: "ブランチマイニング", type: "skill", cost: 4, choice: ["エメラルドを4枚", "金インゴットを4枚"], effects: [{ kind: "choiceAdd", cards: ["emerald", "gold_ingot"], count: 4 }],
+    text: "選ぶ:エメラルドか\n金インゴットを\n4枚手札に加える。" },
+  gold_ingot: { name: "金インゴット", type: "skill", notSkill: true, noDeck: true, cost: 0, stack: true, effects: [{ kind: "gold", target: "goldUser" }],
+    text: "ピグリンなどに渡すと\n効果が出る。\n（スタックできる）" },
+  piglin: { name: "ピグリン", type: "entity", cost: 2, atk: 3, hp: 2, mob: "minecraft:piglin", onSummon: { kind: "addCard", card: "gold_ingot", count: 1 }, onGold: { kind: "netherCard" },
+    text: "召喚時、金インゴットを1枚\n手札に加える。金インゴット\nを渡すと、ネザーのカードを\n1枚手札に加える。" },
+  piglin_brute: { name: "ピグリンブルート", type: "entity", cost: 6, atk: 3, hp: 8, mob: "minecraft:piglin_brute", keywords: ["legendary"], onSummon: { kind: "addCard", card: "gold_ingot", count: 1 }, onGold: { kind: "brute" },
+    text: "召喚時、金インゴットを1枚\n手札に加える。金インゴットを\n渡すと攻撃力+1。3個で俊敏、\n5個で貫通、7個で神速を得る。" },
+  hay_bale: { name: "干草の俵", type: "skill", cost: 3, effects: [{ kind: "handDiscount", value: 1, cat: "animal" }], text: "手札の動物のカード全ての\nコスト-1。" },
+  hoglin: { name: "ホグリン", type: "entity", cost: 5, atk: 4, hp: 6, mob: "minecraft:hoglin", keywords: ["taunt"], costAura: { cat: "nether", minCost: 4, value: 1 },
+    text: "みがわり\n場にいる間、コスト4以上の\n自分のネザーのカードの\nコスト-1。" },
+  zoglin: { name: "ゾグリン", type: "entity", cost: 5, atk: 2, hp: 3, mob: "minecraft:zoglin", keywords: ["taunt"], onSummon: { kind: "zoglin" },
+    text: "みがわり\n召喚時、手札のコスト4以下の\nネザーのカードを1枚選び\nコストを0にする。" },
+  sulfur_spring: { name: "硫黄泉", type: "skill", cost: 3, effects: [{ kind: "sulfurSpring" }], text: "この試合中、自分のターン\n終了時、相手のランダムな\nエンティティに毒を与える。\n（重ねて使える）" },
+  ghastling: { name: "ガスリン", type: "entity", cost: 1, atk: 1, hp: 1, mob: "minecraft:happy_ghast", spawnEvent: "minecraft:spawn_baby", summonWithEvent: true, hoverY: 0.5, onSummon: { kind: "stashDeck", pos: 4 },
+    text: "召喚時、デッキから好きな\nカードを1枚選び、デッキの\n上から4枚目に置く。" },
+  happy_ghast: { name: "ハッピーガースト", type: "entity", cost: 5, atk: 1, hp: 7, mob: "minecraft:happy_ghast", hoverY: 0.6, guardPlayer: true,
+    text: "場にいる間、相手は\n自分のプレイヤーを\n攻撃の対象にできない。" },
+  sulfur_cube: { name: "サルファーキューブ", type: "entity", cost: 3, pin: true, atk: 0, hp: 1, mob: "minecraft:sulfur_cube", onSummon: { kind: "eatBlocks" },
+    text: "召喚時、両方の場の\nブロックを全て倒し、1体\nにつき攻撃力+2・HP+2。" },
+  evocation: { name: "召喚の奥義", type: "skill", cost: 6, effects: [{ kind: "endGive", card: "vex" }], text: "この試合中、自分のターン\n終了時、ヴェックスを1枚\n手札に加える。" },
+  igloo: { name: "イグルー", type: "skill", cost: 3, effects: [{ kind: "endGive", card: "snowball", turns: 4 }], text: "4ターンの間、自分のターン\n終了時、雪玉を1枚\n手札に加える。" },
+  bastion: { name: "砦の遺跡", type: "skill", cost: 2, effects: [{ kind: "endGive", card: "gold_ingot", turns: 3 }], text: "3ターンの間、自分のターン\n終了時、金インゴットを\n1枚手札に加える。" },
+  barter: { name: "物々交換", type: "skill", cost: 2, effects: [{ kind: "barter", value: 2 }], text: "手札の金インゴットを好きな\n数使い、選んだ手札のカード\nのコストを1枚につき-2する。" },
+  dried_ghast: { name: "乾燥したガスト", type: "skill", cost: 1, choice: ["3ターン後にガスト（コスト2）", "4ターン後にハッピーガースト（コスト3）"],
+    effects: [{ kind: "delayGive", opts: [{ card: "ghast", turns: 3, cost: 2 }, { card: "happy_ghast", turns: 4, cost: 3 }] }],
+    text: "選ぶ:3ターン後にコスト2の\nガストか、4ターン後にコスト3\nのハッピーガーストを\n手札に加える。" },
+  husk: { name: "ハスク", type: "entity", cost: 4, atk: 4, hp: 4, mob: "minecraft:husk", poisonCard: true, onSummon: { kind: "poisonRandom", count: 3 },
+    text: "召喚時、ランダムな相手の\nエンティティ3体に\n毒を付ける。" },
+  zombie_villager: { name: "村人ゾンビ", type: "entity", cost: 3, atk: 3, hp: 3, mob: "minecraft:zombie_villager_v2",
+    choice: ["次に出す村人を強化", "次に出すアンデッドを強化"], onSummon: { kind: "nextBuffChoice", cats: ["villager", "undead"], atk: 1, hp: 1 },
+    text: "召喚時に選ぶ:次に出す村人か\nアンデッドのエンティティの\n攻撃力+1・HP+1。" },
+  parched: { name: "パーチド", type: "entity", cost: 5, atk: 4, hp: 2, mob: "minecraft:parched", keywords: ["sniper"], noCounterBack: true,
+    onAttack: { kind: "parched" },
+    text: "スナイパー\n後列にいる時は反撃を受けない。\n攻撃時、攻撃した相手の\n攻撃力-2。" },
+  abandoned_village: { name: "廃村", type: "skill", cost: 5, needUndead: 7, effects: [{ kind: "deathZombie" }],
+    text: "デッキにアンデッドが7枚以上\nある時だけ使える。今いる自分の\nエンティティ全てに「死亡時、\nゾンビを手札に加える」を付ける。" },
+  iron_spear: { name: "鉄の槍", type: "skill", cost: 3, weapon: true, effects: [{ kind: "weapon", value: 1, uses: 2, sameTurn: true }],
+    text: "プレイヤーが攻撃できる。\n1ダメージ・2回行動。\n2回使うと壊れる。" },
+  jungle: { name: "ジャングル", type: "skill", field: true, cost: 4, effects: [{ kind: "terrain", card: "jungle" }], terrain: { cat: "poison", atk: 1, hp: 1, poisonPlus: 1, junglePoison: true, poisonDiscount: 1 },
+    text: "フィールド 毒のカードのコスト-1\n毒に関係するエンティティ\n攻撃+1・HP+1。毒ダメージ+1。\nターン終了時、ランダムな\n相手のエンティティに毒。" },
+  cave: { name: "洞窟", type: "skill", field: true, cost: 5, effects: [{ kind: "terrain", card: "cave" }], terrain: { cat: "undead", atk: 1, hp: 1, caveReborn: 1, caveDiscount: 1, caveBuff: 1 },
+    text: "フィールド\nアンデッド攻撃+1・HP+1。\nアンデッドの死亡時、ランダムな\nアンデッド攻撃+1、コスト1低い\nアンデッドを手札へ(コスト-1)" },
+  soul_lantern: { name: "魂のランタン", type: "skill", cost: 3, effects: [{ kind: "soulLantern" }],
+    text: "この試合中、自分のアンデッドが\n死亡するたび、ランダムな相手\nのエンティティに1ダメージ。" },
+  zombie_horse: { name: "ゾンビホース", type: "entity", cost: 4, atk: 4, hp: 4, mob: "minecraft:zombie_horse", swiftUndeadAura: true,
+    text: "場にいる間、自分の\nアンデッドは俊敏を得る。" },
+  skeleton_horseman: { name: "スケルトンホースマン", type: "entity", cost: 6, atk: 3, hp: 4, mob: "minecraft:skeleton_horse", rider: { mob: "minecraft:skeleton" }, keywords: ["sniper", "swift"],
+    onSummon: { kind: "horsemen" }, text: "スナイパー・俊敏\n召喚時、自分のアンデッドを全て\n倒し、倒した数だけスケルトン\nホースマンを召喚する。" },
+  spider_jockey: { name: "スパイダージョッキー", type: "entity", cost: 4, atk: 3, hp: 2, mob: "minecraft:spider", rider: { mob: "minecraft:skeleton" },
+    choice: ["死亡時、相手2体を束縛", "死亡時、スケルトンを召喚"], onSummon: { kind: "jockeyMode" }, onDeath: { kind: "jockey" },
+    text: "召喚時に選ぶ:死亡時、ランダムな\n相手のエンティティ2体を束縛\nするか、スケルトンを召喚する。" },
+  perfect_jockey: { name: "パーフェクトチキンジョッキー", type: "entity", cost: 10, atk: 4, hp: 10, mob: "minecraft:chicken",
+    spawnEvent: "mccg:big", summonWithEvent: true,
+    rider: { mob: "minecraft:zombie_villager_v2", event: "minecraft:as_baby", equip: ["slot.armor.head 0 diamond_helmet", "slot.armor.chest 0 diamond_chestplate", "slot.armor.legs 0 diamond_leggings", "slot.armor.feet 0 diamond_boots", "slot.weapon.mainhand 0 diamond_sword"] },
+    keywords: ["legendary", "swift"], onAttack: { kind: "killTarget" }, onTurnEnd: { kind: "summonUndead", maxCost: 5 },
+    text: "レジェンダリー・俊敏\n攻撃したエンティティを倒す。\n自分のターン終了時、コスト5\n以下のアンデッドを召喚する。" },
+  creaking: { name: "クリーキング", type: "entity", cost: 3, atk: 3, hp: 1, mob: "minecraft:creaking", keywords: ["legendary"], backOnly: true, damageCap: 0, onSummon: { kind: "creakingHeart" },
+    text: "レジェンダリー\n後列にのみ召喚できる。召喚時、\n選んだ場所に心臓を召喚する。\nダメージを受けず、心臓が\n倒れると死亡する。" },
+  creaking_heart: { name: "クリーキングの心臓", type: "entity", token: true, cost: 1, atk: 0, hp: 6, mob: "mccg:creaking_heart", heart: true,
+    text: "これが倒れると、クリーキング\nも死亡する。" },
+
+  zombie_nautilus: { name: "ゾンビオウムガイ", type: "entity", cost: 4, atk: 1, hp: 1, mob: "minecraft:zombie_nautilus", fallbackMob: "minecraft:squid", keywords: ["taunt"],
+    onSummon: { kind: "zNautilus" }, onDeath: { kind: "zNautilus" },
+    text: "みがわり\n召喚時と死亡時、自分の場の\nアンデッドの攻撃力+1、\n水生生物のHP+1。" },
+  camel: { name: "ラクダ", type: "entity", cost: 4, atk: 2, hp: 4, mob: "minecraft:camel", onSummon: { kind: "camel", hp: 2, kw: "sniper" },
+    text: "前列に召喚した時、すぐ後ろ\nの後列にいるエンティティに\nHP+2とスナイパーを付ける。" },
+  camel_husk: { name: "ラクダハスク", type: "entity", cost: 4, atk: 4, hp: 2, mob: "minecraft:camel_husk", onSummon: { kind: "camel", atk: 2, kw: "pierce" },
+    text: "前列に召喚した時、すぐ後ろ\nの後列にいるエンティティに\n攻撃力+2と貫通を付ける。" },
+  killer_bunny: { name: "殺人ウサギ", type: "entity", cost: 8, atk: 4, hp: 1, mob: "minecraft:rabbit", spawnEvent: "mccg:brown", summonWithEvent: true, keywords: ["swift"], onSummon: { kind: "copies", count: 2 },
+    text: "俊敏\n召喚時、殺人ウサギを2体\n自分のエリアに召喚する。" },
+  tadpole: { name: "オタマジャクシ", type: "entity", cost: 1, atk: 0, hp: 2, mob: "minecraft:tadpole", growAtk: { into: "frog_grown", at: 3 },
+    text: "攻撃する前に攻撃力+1。\n攻撃力が3以上になると、\n攻撃力3・HP3のカエルになる。" },
+  frog_grown: { name: "カエル", type: "entity", token: true, cost: 3, atk: 3, hp: 3, mob: "minecraft:frog", text: "オタマジャクシが育った\nカエル。" },
+  tropical_fish: { name: "熱帯魚", type: "entity", cost: 2, atk: 1, hp: 2, mob: "minecraft:tropicalfish",
+    onDeath: { kind: "fishBuff" },
+    text: "死亡時に選ぶ:次に出す\n水生生物のHP+1か、\n攻撃力+1。" },
+  salmon: { name: "鮭", type: "entity", cost: 1, atk: 1, hp: 1, mob: "minecraft:salmon", onDeath: { kind: "salmon", value: 1 },
+    text: "死亡時、選んだ相手の\nエンティティの攻撃力-1。" },
+
+  command_block: { name: "コマンドブロック", type: "skill", cost: 5, effects: [{ kind: "anyCard" }], text: "全てのカード（レジェンダリー\n以外）から好きなカードを\n1枚手札に加える（前に選んだ\nカードは選べない）。" },
+  wisdom_book: { name: "知恵の本", type: "skill", cost: 3, effects: [{ kind: "randomSkills", count: 3 }], text: "ランダムなスキルカードを\n3枚手札に加える。" },
+  enchant_table: { name: "エンチャントテーブル", type: "skill", cost: 6, effects: [{ kind: "skillDiscountAll", max: 3 }], text: "この試合中、自分の\nスキルカードのコスト-1。\n（3回まで重ねて使える）" },
+  animal_party: { name: "どうぶつ大集合", type: "skill", cost: 8, effects: [{ kind: "fillAnimals", min: 3, max: 6 }], text: "自分の空いているマス全てに、\nコスト3〜6のランダムな\n動物を召喚する。" },
+  elytra: { name: "エリトラ", type: "skill", cost: 7, effects: [{ kind: "giveKw", kw: "double", target: "own" }], text: "選んだ自分のエンティティに\n2回行動を付ける。" },
+  subspace_bubble: { name: "亜空間バブル", type: "skill", cost: 2, effects: [{ kind: "randomFields" }], text: "自分と相手のフィールドを\nランダムなフィールドにする。" },
+  travel_map: { name: "旅の地図", type: "skill", cost: 5, effects: [{ kind: "tutorType", filter: "field", play: true }], text: "デッキからフィールドカードを\n1枚選び、すぐに使う。" },
+  brown_wolf: { name: "茶色のオオカミ", type: "entity", cost: 2, atk: 2, hp: 3, mob: "minecraft:wolf", spawnEvent: "mccg:var4", summonWithEvent: true, onPlayerAttack: { kind: "drawDiscount", value: 1 },
+    text: "自分のプレイヤーが攻撃した時、\nカードを1枚引き、そのカード\nのコスト-1。" },
+  dragon_breath: { name: "ドラゴンブレス", type: "skill", token: true, cost: 1, effects: [{ kind: "damage", value: 2, target: "enemyOrPlayer" }], text: "選んだ相手に\n2ダメージを与える。" },
+  chorus_fruit: { name: "コーラスフルーツ", type: "skill", token: true, cost: 1, effects: [{ kind: "nextSkillBoost", value: 1 }], text: "次に使うスキルカードの\n効果+1。" },
+  ender_pearl: { name: "エンダーパール", type: "skill", token: true, cost: 1, effects: [{ kind: "tutorType", filter: "skill" }], text: "デッキからスキルカードを\n1枚選んで手札に加える。" },
+
+  // ---------------- 追加（第16弾：氷・ラッキーブロックなど）----------------
+  steak: { name: "ステーキ", type: "skill", cost: 0, effects: [{ kind: "steak" }], text: "手札からカードを選んで\n削除する。削除した枚数\nだけコストを回復する。" },
+  lucky_block: { name: "ラッキーブロック", type: "skill", cost: 2, effects: [{ kind: "lucky" }], text: "何が起こるか\nわからない！" },
+  ice: { name: "氷", type: "entity", token: true, cost: 1, atk: 0, hp: 4, mob: "mccg:ice_block", noCover: true, noRemove: true, melt: 1,
+    text: "ターン終了時、1ダメージ。\nプレイヤーや後列を守れない。\n連打で壊せない。" },
+  frostbite: { name: "フロストバイト", type: "entity", cost: 2, atk: 3, hp: 2, mob: "mccg:frostbite", onSummon: { kind: "iceOpp", count: 1 },
+    text: "召喚時、相手の空いている\nエリアに氷を1体召喚する。" },
+  ice_creeper: { name: "アイスクリーパー", type: "entity", cost: 3, atk: 2, hp: 3, mob: "mccg:ice_creeper", onDeath: { kind: "iceBoth", count: 2 },
+    text: "死亡時、両プレイヤーの\nエリアに氷を2体ずつ\n召喚する。" },
+  stray: { name: "ストレイ", type: "entity", cost: 4, atk: 2, hp: 4, mob: "minecraft:stray", noCounterBack: true, onAttack: { kind: "iceOpp", count: 1 },
+    text: "後列にいる時は反撃を\n受けない。攻撃時、相手の\n空いているエリアに氷を\n1体召喚する。" },
+  ice_ball: { name: "氷玉", type: "skill", cost: 1, effects: [{ kind: "damage", value: 1, target: "enemyOrPlayer" }, { kind: "iceOpp", count: 1 }],
+    text: "相手か相手のエンティティ1体に\n1ダメージを与え、相手の空いて\nいるエリアに氷を1体召喚する。" },
+  ice_bomb: { name: "氷の爆弾", type: "skill", cost: 5, effects: [{ kind: "iceOpp", count: 3 }], text: "相手の空いているエリアに\n氷を3体召喚する。" },
+  iceologer: { name: "アイスオロジャー", type: "entity", cost: 7, atk: 4, hp: 8, mob: "mccg:iceologer", keywords: ["legendary"], onSummon: { kind: "iceologer", count: 2 }, onAttack: { kind: "iceOpp", count: 1 },
+    text: "レジェンダリー\n召喚時:相手に氷を2体召喚し、\n相手の氷を全回復する。\n攻撃時:相手に氷を1体召喚。" },
+  snow_field: { name: "雪原", type: "skill", field: true, cost: 4, effects: [{ kind: "terrain", card: "snow_field" }], terrain: { cat: "ice", atk: 1, hp: 1, iceDraw: true },
+    text: "フィールド 氷に関係する\nエンティティ攻撃+1・HP+1\n氷が召喚・死亡するたび1枚\n引き、そのカードのコスト-1。" },
+  build_allay: { name: "ビルドアレイ", type: "entity", cost: 2, atk: 1, hp: 1, mob: "mccg:build_allay", hoverY: 0.4, onSummon: { kind: "buildBlock" },
+    text: "召喚時、自分の前列の空いて\nいるエリア全てにランダムな\nコスト0～1のブロックを\n召喚する。" },
+  charged_creeper: { name: "帯電クリーパー", type: "entity", cost: 4, atk: 2, hp: 5, mob: "minecraft:creeper", spawnEvent: "mccg:charged",
+    onDeath: { kind: "damageAll", value: 4 }, text: "死亡時、全ての\nエンティティに4ダメージ。" },
+  pink_sheep: { name: "ピンクの羊", type: "entity", cost: 2, atk: 2, hp: 2, mob: "minecraft:sheep", spawnEvent: "mccg:pink", animalDraw: 1, onTurnEnd: { kind: "healAll", value: 1 },
+    text: "場にいる間、自分が動物を\n召喚するとカードを1枚引く。\n自分のターン終了時、自分の\nエンティティ全てを1回復。" },
+  slime_tropical: { name: "トロピカルスライム", type: "entity", cost: 2, atk: 2, hp: 1, mob: "mccg:tropical_slime", onDeath: { kind: "nextCost", value: 1 },
+    text: "死亡時、次の自分のターンの\nコスト+1。" },
+
+  // ---------------- 追加（第17弾）----------------
+  zombie_pigman: { name: "ゾンビピッグマン", type: "entity", cost: 2, atk: 2, hp: 3, mob: "mccg:zombie_pigman", onSummon: { kind: "pigman", value: 1 },
+    text: "召喚時、手札のネザーの\nカードを1枚選び、その\nカードのコスト-1。" },
+  blue_axolotl: { name: "青色のウーパールーパー", type: "entity", cost: 5, atk: 4, hp: 4, mob: "minecraft:axolotl", spawnEvent: "mccg:var4",
+    onSummon: { kind: "devour", target: "ownAquatic", atk: 2, hp: 2 }, text: "召喚時、選んだ自分の水生生物\nのエンティティ1体を死亡させ、\n攻撃力+2・HP+2。" },
+  red_dragon: { name: "レッドドラゴン", type: "entity", cost: 8, atk: 6, hp: 6, mob: "mccg:red_dragon", keywords: ["legendary", "pierce"], hoverY: 0.5,
+    onSummon: { kind: "hitAllOpp", value: 1 }, onDeath: { kind: "legendChoice", count: 3 },
+    text: "レジェンダリー・貫通\n召喚時:相手の全てに1ダメージ\n死亡時:ランダムなレジェンダリー\n3枚から1枚選んで手札に加える" },
+  orb_of_dominance: { name: "支配のオーブ", type: "skill", cost: 4, effects: [{ kind: "orb", value: 1 }],
+    text: "デッキからレジェンダリーを\n1枚引く。この試合中、自分の\nレジェンダリーは攻撃力+1・\nHP+1・コスト-1。" },
+  lava_chicken: { name: "溶岩チキン", type: "skill", cost: 2, effects: [{ kind: "lavaChicken", hp: 4, target: "own" }],
+    text: "選んだ自分のエンティティの\nHP+4。そのエンティティは\n炎上する。" },
+  enchanter: { name: "エンチャンター", type: "entity", cost: 2, atk: 1, hp: 1, mob: "mccg:enchanter", onSummon: { kind: "buffBoth", atk: 2, hp: 2, target: "own" },
+    text: "召喚時、選んだ自分の\nエンティティの\n攻撃力+2・HP+2。" },
+  geomancer: { name: "ジオマンサー", type: "entity", cost: 2, atk: 2, hp: 2, mob: "mccg:geomancer", onSummon: { kind: "traps", count: 2, value: 3 },
+    text: "召喚時、相手のランダムな\n空いているエリアに\nトラップを2個しかける。\n（召喚されると3ダメージ）" },
+  wither_storm: { name: "ウィザーストーム", type: "entity", cost: 10, atk: 8, hp: 13, mob: "mccg:wither_storm", keywords: ["legendary"], hoverY: 0.2,
+    onSummon: { kind: "witherStorm", value: 2 },
+    text: "レジェンダリー\n召喚時、このエンティティ以外\nの全てのエンティティに\n2ダメージを与える。" },
+  guard_totem: { name: "守護のトーテム", type: "skill", cost: 2, effects: [{ kind: "guardPlayer" }],
+    text: "次の相手のターンの間、\n自分（プレイヤー）は\n攻撃されない。\n2ターン連続では使えない。" },
+  // ---- 第18弾 ----
+  tropical_chicken: { name: "熱帯ニワトリ", type: "entity", cost: 1, atk: 1, hp: 1, mob: "minecraft:chicken", spawnEvent: "mccg:warm", summonWithEvent: true,
+    onDeath: { kind: "addCards", card: "egg", count: 1 }, text: "死亡時、卵を1枚\n手札に加える。" },
+  cold_chicken: { name: "冷帯ニワトリ", type: "entity", cost: 1, atk: 2, hp: 1, mob: "minecraft:chicken", spawnEvent: "mccg:cold", summonWithEvent: true,
+    onSummon: { kind: "drawTag", tag: "ice", count: 1 }, text: "召喚時:デッキから氷に関係\nするカードを1枚引く。" },
+  structure_block: { name: "ストラクチャーブロック", type: "skill", cost: 3, effects: [{ kind: "duplicateAll", max: 5 }],
+    text: "手札から5枚のカードを選び、\nコピーしてデッキに混ぜる。\n使用するたびにコピーできる\n枚数が-1。\nレジェンダリーはコピーしない。" },
+  illusioner: { name: "イリュージョナー", type: "entity", cost: 6, atk: 3, hp: 2, mob: "mccg:illusioner", keywords: ["legendary", "sniper"],
+    onSummon: { kind: "illusion" }, onTurnEnd: { kind: "illusion" }, onDeath: { kind: "vanishCard", card: "illusioner_shadow" },
+    text: "レジェンダリー スナイパー\n召喚時と自分のターン終了時に\n同じ列に影がいなければ、空き\nマス全てに影を召喚。\n死亡時：影も全て死亡。" },
+  illusioner_shadow: { name: "イリュージョナー", type: "entity", cost: 6, atk: 3, hp: 2, mob: "mccg:illusioner", keywords: ["sniper"], token: true, art: "illusioner",
+    text: "レジェンダリー スナイパー\n召喚時と自分のターン終了時に\n同じ列に影がいなければ、空き\nマス全てに影を召喚。\n死亡時：影も全て死亡。" },
+  trial_chamber: { name: "トライアルチャンバー", type: "skill", field: true, cost: 3, effects: [{ kind: "terrain", card: "trial_chamber" }],
+    terrain: { cols: 4 }, text: "フィールド\n自分のエリアが横4×縦2になる。" },
+  ominous_trial: { name: "不吉な試練", type: "skill", cost: 3, effects: [{ kind: "ominous", atk: 1, need: 3, draw: 3, discount: 2 }],
+    text: "相手のエンティティ全ての\n攻撃力+1。相手のエンティティ\nを3体倒すとカードを3枚引き、\n手札のコスト-2。攻撃力は戻る。" },
+  moobloom: { name: "ムーブルーム", type: "entity", cost: 2, atk: 1, hp: 2, mob: "mccg:moobloom", onSummon: { kind: "addCards", card: "buttercup", count: 1 },
+    text: "召喚時:金鳳花を1枚\n手札に加える。" },
+  buttercup: { name: "金鳳花", type: "skill", cost: 1, token: true, flower: true, effects: [{ kind: "buttercup", target: "own" }],
+    choice: ["攻撃力+1", "HP+1", "HPを3回復"], text: "選んだ自分のエンティティ1体\nに、どれか1つ：\n攻撃力+1／HP+1／3回復" },
+  flower_field: { name: "お花畑", type: "skill", cost: 3, effects: [{ kind: "flowerField", count: 3 }],
+    choice: ["ランダムな花のカードを3枚", "ポピーを1枚", "トーチフラワーを1枚", "金鳳花を1枚", "ウィザーローズを1枚", "ウツボカズラを1枚"],
+    text: "どれか1つ：ランダムな花の\nカードを3枚手札に加える／\n花のカードを1枚選んで\n手札に加える。" },
+  muddy_pig: { name: "泥だらけの豚", type: "entity", cost: 2, atk: 2, hp: 3, mob: "mccg:muddy_pig", onAttack: { kind: "bindTarget" },
+    text: "攻撃時、攻撃した\nエンティティを束縛する。" },
+  // ---- 第19弾 ----
+  moon_cow: { name: "月のウシ", type: "entity", cost: 3, atk: 2, hp: 2, mob: "mccg:moon_cow", onDeath: { kind: "weakenTopOpp", value: 2 },
+    text: "死亡時、相手のエリアにいる\n一番コストが高いエンティティ\nの攻撃力-2。" },
+  moolip: { name: "ムーリップ", type: "entity", cost: 4, atk: 2, hp: 3, mob: "mccg:moolip", onSummon: { kind: "flowerPick", count: 3 }, onDeath: { kind: "flowerPick", count: 3 },
+    text: "召喚時と死亡時、ランダムな\n花のカード3枚から1枚選び、\n手札に加える。" },
+  skeleton_wolf: { name: "ガイコツオオカミ", type: "entity", cost: 1, atk: 1, hp: 1, mob: "mccg:skeleton_wolf", onDeath: { kind: "drawCat", cat: "undead", count: 1 },
+    text: "死亡時、デッキから\nアンデッドのカードを\n1枚引く。" },
+  bone_spider: { name: "骨クモ", type: "entity", cost: 3, atk: 1, hp: 3, mob: "mccg:bone_spider", keywords: ["double"], onAttack: { kind: "lockHand" },
+    text: "2回行動\n攻撃時、相手の手札1枚を\n次の相手のターンの間\n使えなくする。" },
+  redstone_cube: { name: "レッドストーンキューブ", type: "entity", cost: 3, atk: 4, hp: 3, mob: "mccg:redstone_cube", onDeath: { kind: "oppHandCostUp", count: 2, value: 1 },
+    text: "死亡時、相手の手札の\nランダムな2枚の\nコスト+1。" },
+  melon_golem: { name: "スイカゴーレム", type: "entity", cost: 3, atk: 1, hp: 4, mob: "mccg:melon_golem", keywords: ["triple"], noCounterBack: true,
+    text: "3回行動\n後列にいる間、攻撃しても\n反撃ダメージを受けない。" },
+  furnace_golem: { name: "溶鉱炉ゴーレム", type: "entity", cost: 6, atk: 4, hp: 5, mob: "mccg:furnace_golem", keywords: ["taunt"], onSummon: { kind: "burnRandom", count: 2 }, onDeath: { kind: "burnRandom", count: 2 },
+    text: "みがわり\n召喚時と死亡時、相手の\nランダムなエンティティ2体を\n炎上させる。" },
+  ancient_guardian: { name: "古代のガーディアン", type: "entity", cost: 7, atk: 5, hp: 3, mob: "mccg:ancient_guardian", keywords: ["pierce"], onSummon: { kind: "sacrificeAquatic", mult: 2 },
+    text: "貫通\n召喚時、自分の水生生物を全て\n死亡させ、その数×2の\nダメージを相手のエンティティ\n全てに与える。" },
+  pink_slime: { name: "ピンクスライム", type: "entity", cost: 3, atk: 1, hp: 1, mob: "mccg:pink_slime", onDeath: { kind: "removeOppLegend" },
+    text: "死亡時、相手の手札とデッキ\nにあるレジェンダリーカード\nをランダムに1枚削除する。" },
+  pig_creeper: { name: "ピッグクリーパー", type: "entity", cost: 2, atk: 1, hp: 2, mob: "mccg:pig_creeper", onDeath: { kind: "noCatDiscount", value: 2 },
+    text: "死亡時、自分の手札の\nカテゴリのないエンティティ\n全てのコスト-2。" },
+  wildfire: { name: "野火", type: "entity", cost: 5, atk: 3, hp: 6, mob: "mccg:wildfire", keywords: ["taunt"], onSummon: { kind: "burnAllOpp" }, hoverY: 0.3,
+    text: "みがわり\n召喚時、相手の全ての\nエンティティを炎上させる。" },
+  smile_creeper: { name: "スマイルクリーパー", type: "entity", cost: 4, atk: 2, hp: 3, mob: "mccg:smile_creeper", onDeath: { kind: "smileBoom" },
+    text: "死亡時、全てのエンティティ\nを死亡させ、両方の全マスを\nコスト1〜5のエンティティ\nで埋める。" },
+  redstone_bug: { name: "レッドストーンバグ", type: "entity", cost: 0, atk: 1, hp: 1, mob: "mccg:redstone_bug", onAttack: { kind: "oppHandCostUp", count: 1, value: 1 },
+    text: "攻撃時、相手の手札の\nランダムな1枚のコスト+1。" },
+  pink_wither: { name: "ピンクウィザー", type: "entity", cost: 5, atk: 1, hp: 5, mob: "mccg:pink_wither", keywords: ["legendary", "double", "swift"], noCounterBack: true, hoverY: 0.4,
+    onAttack: { kind: "transformTarget" },
+    text: "レジェンダリー 2回行動 俊敏\n後列では反撃を受けない。\n攻撃時、相手をコストが1低い\nランダムなエンティティに変える。" },
+  diamond_chicken: { name: "ダイヤモンドのニワトリ", type: "entity", cost: 3, atk: 2, hp: 3, mob: "mccg:diamond_chicken", turnCost: 1,
+    text: "場にいる間、自分のターン\n開始時にコスト+1。" },
+  // ---- 第20弾 ----
+  fire_charge: { name: "ファイアーチャージ", type: "skill", cost: 3, effects: [{ kind: "burnPlus", value: 1 }],
+    text: "この試合中、相手の\nエンティティの炎上の\nダメージ+1。" },
+  flint_and_steel: { name: "火打石と打ち金", type: "skill", cost: 2, effects: [{ kind: "burnRow", target: "any" }],
+    text: "選んだエンティティと同じ\n列（前列か後列）の\nエンティティ全てを\n炎上させる。" },
+  bonus_chest: { name: "ボーナスチェスト", type: "skill", cost: 1, firstDraw: true, effects: [{ kind: "drawDiscount", value: 1, discount: 1 }],
+    text: "カードを1枚引き、そのコスト\n-1。必ず最初の手札に入る\n（引き直すとデッキに戻る）。" },
+  iron_disc: { name: "鉄の投擲ディスク", type: "skill", cost: 3, weapon: true, effects: [{ kind: "weapon", value: 2, uses: 2, noCounter: true, scatter: 2 }],
+    text: "自分で攻撃できる（2回使用\nで壊れる）2ダメージ。さらに\nランダムな相手のエンティティ\nに1ダメージを2回。反撃なし。" },
+  lava_lake: { name: "溶岩湖", type: "skill", cost: 2, effects: [{ kind: "lavaLake", target: "enemyEmpty" }],
+    text: "相手の空いているマスに\n溶岩湖を置く（相手にも\n見える）。そこに召喚された\nエンティティは炎上する。" },
+  tnt_cannon: { name: "TNTキャノン", type: "entity", cost: 3, atk: 0, hp: 3, mob: "mccg:tnt_cannon", onTurnEnd: { kind: "cannon", value: 2, max: 3 },
+    text: "自分のターン終了時、同じ\n縦列の相手のエンティティに\n2ダメージ。3回撃つと死亡。" },
+  end_gateway: { name: "エンドゲートウェイポータル", type: "skill", cost: 4, effects: [{ kind: "oppTerrain" }],
+    text: "全てのフィールドから1つ\n選び、相手のフィールドを\nそれに変える。" },
+  fishing_rod: { name: "釣竿", type: "skill", cost: 1, effects: [{ kind: "moveUnit", target: "any" }],
+    text: "選んだエンティティを、\n同じエリアの選んだ\n空いているマスに移動させる。" },
+  rainbow_sheep: { name: "虹色の羊", type: "entity", cost: 5, atk: 5, hp: 5, mob: "mccg:rainbow_sheep", keywords: ["legendary"], onSummon: { kind: "rainbow" },
+    text: "レジェンダリー\n召喚時、自分の他の動物全てを\nコストが2高いランダムな動物\nに変える（無ければ1高い）。" },
+  abandoned_camp: { name: "放棄されたキャンプ", type: "skill", cost: 3, choice: ["動物", "アンデッド", "邪悪な村人", "水生生物", "ブロック", "ネザー", "村人"], effects: [{ kind: "camp", turns: 3 }],
+    text: "カテゴリを1つ選ぶ。3ターン\nの間、自分のターン終了時に\nそのカテゴリのエンティティ\nを1枚手札に加える。" },
+  ruined_portal: { name: "荒廃したポータル", type: "skill", cost: 2, choice: ["3ターン後に金インゴット3枚", "4ターン後、次のネザーの攻撃力+2"], effects: [{ kind: "ruinedPortal" }],
+    text: "選ぶ：3ターン後に金インゴット\nを3枚手札に加える／4ターン\n後、次に出すネザーの\nエンティティの攻撃力+2。" },
+  // ---- 第21弾 ----
+  crowned_pig: { name: "王冠を被った豚", type: "entity", cost: 1, atk: 2, hp: 2, mob: "mccg:crowned_pig", keywords: ["legendary"], onSummon: { kind: "crownPig", count: 2 },
+    text: "レジェンダリー\n召喚時、レジェンダリー3枚\nから1枚選びデッキへ（2回）。\nこの試合中、レジェンダリー\nのコスト-1。" },
+  lucky_rabbit: { name: "幸運のウサギ", type: "entity", cost: 1, atk: 1, hp: 1, mob: "minecraft:rabbit", spawnEvent: "mccg:var3", summonWithEvent: true, onSummon: { kind: "buffBoth", atk: 1, hp: 1, target: "ownAnimal" },
+    text: "召喚時、選んだ自分の動物の\n攻撃力+1・HP+1。" },
+  brown_cow: { name: "茶色の牛", type: "entity", cost: 2, atk: 2, hp: 3, mob: "minecraft:cow", spawnEvent: "mccg:warm", summonWithEvent: true, keywords: ["taunt"], onSummon: { kind: "pickDiscount", cat: "animal", value: 1 },
+    text: "みがわり\n召喚時、手札の動物のカードを\n1枚選び、そのコスト-1。" },
+  johnny: { name: "ジョニー", type: "entity", cost: 6, atk: 2, hp: 3, mob: "minecraft:vindicator", keywords: ["swift"], onAttack: { kind: "slay" },
+    text: "俊敏\n攻撃時、攻撃したのが\nエンティティなら、\nそのエンティティを倒す。" },
+  obsidian: { name: "黒曜石", type: "entity", cost: 2, atk: 0, hp: 10, mob: "mccg:obsidian_block", text: "" },
+  dream_sniffer: { name: "ドリームスニッファー", type: "entity", cost: 3, atk: 1, hp: 5, mob: "mccg:dream_sniffer", blockPing: 1,
+    text: "場にいる間、自分がブロックを\n召喚するたびに、ランダムな\n相手のエンティティに\n1ダメージ。" },
+  mesa: { name: "メサ", type: "skill", cost: 4, effects: [{ kind: "summonToken", card: "cactus", count: 3 }],
+    text: "自分の空いているマスに\nサボテンを3体召喚する。" },
+  cactus: { name: "サボテン", type: "entity", cost: 0, atk: 0, hp: 3, mob: "mccg:cactus_block", token: true, counterBonus: 2,
+    text: "反撃する時、2ダメージを\n与える。" },
+  armadillo_armor: { name: "アルマジロの鎧", type: "skill", cost: 2, effects: [{ kind: "armadillo", target: "ownCheap" }],
+    text: "選んだ自分のコスト3以下の\nエンティティは、次の相手の\nターンの間、受けるダメージ\nが1になる。" },
+  leveling: { name: "整地作業", type: "skill", cost: 1, effects: [{ kind: "flatten", card: "dirt", count: 3 }],
+    text: "選んだ手札1枚を削除し、\n土ブロックを3枚手札に\n加える。" },
+  respawn_anchor: { name: "リスポーンアンカー", type: "skill", cost: 4, effects: [{ kind: "anchor", maxCost: 3 }],
+    text: "選んだマスに、死亡した\n自分のコスト3以下の\nエンティティを選んで\n復活させる。" },
+  parent_zombie: { name: "親子ゾンビ", type: "entity", cost: 4, atk: 2, hp: 2, mob: "minecraft:zombie", spawnEvent: "mccg:carry", summonWithEvent: true, rider: { mob: "minecraft:zombie", event: "minecraft:as_baby" }, onDeath: { kind: "zombieChoice" },
+    text: "死亡時、選ぶ：\nゾンビを召喚／\n子供ゾンビを召喚。" },
+  lucky_pickaxe: { name: "幸運のツルハシ", type: "skill", cost: 2, effects: [{ kind: "pickaxe", target: "ownBlock", draw: 3 }],
+    text: "選んだ自分のブロックを\n死亡させ、カードを3枚引く。" },
+  silk_shovel: { name: "シルクタッチのシャベル", type: "skill", cost: 2, effects: [{ kind: "silkShovel" }],
+    text: "自分のブロック全てを手札に\n戻し、そのコストを0にする。" },
+  brown_pig: { name: "茶色のブタ", type: "entity", cost: 1, atk: 1, hp: 1, mob: "minecraft:pig", spawnEvent: "mccg:warm", summonWithEvent: true, onSummon: { kind: "dirtAt" },
+    text: "召喚時、選んだ自分の\n空いているマスに\n土ブロックを召喚する。" },
+  builders: { name: "建築勢", type: "skill", cost: 3, effects: [{ kind: "blockHp", value: 2 }],
+    text: "この試合中、自分の\nブロックのHP+2。" },
+  // ---- 第22弾 ----
+  mimic_shulker: { name: "ミミックシュルカー", type: "entity", cost: 3, atk: 3, hp: 4, mob: "mccg:mimic_shulker", keywords: ["taunt"], onSummon: { kind: "addRandomBlock0" },
+    text: "みがわり\n召喚時、ランダムなコスト0の\nブロックを1枚手札に加える。" },
+  wood_golem: { name: "ウッドゴーレム", type: "entity", cost: 2, atk: 2, hp: 3, mob: "mccg:wood_golem", catAura: { cat: "block", hp: 1 }, blockTaunt: true,
+    text: "場にいる間、自分のブロックの\nHP+1・みがわりを付ける。" },
+  nightmare_phantom: { name: "ナイトメアファントム", type: "entity", cost: 2, atk: 3, hp: 2, mob: "mccg:nightmare_phantom", zeroAtkAura: 1,
+    text: "場にいる間、自分の攻撃力0の\nエンティティの攻撃力+1。" },
+  undying_golem: { name: "不死身のゴーレム", type: "entity", cost: 6, atk: 2, hp: 2, mob: "mccg:undying_golem", onSummon: { kind: "grantRevive", count: 3 },
+    text: "召喚時、自分のランダムな\nエンティティ3体に「死亡時、\n同じ場所に1回復活する」を\n付ける。" },
+  burning: { name: "バーニング", type: "entity", cost: 3, atk: 3, hp: 4, mob: "mccg:burning", onAttack: { kind: "burnTarget" },
+    text: "攻撃時と反撃時、相手の\nエンティティを炎上させる。" },
+  bear: { name: "クマ", type: "entity", cost: 5, atk: 3, hp: 3, mob: "mccg:bear", onSummon: { kind: "bearSwipe", count: 4, dmg: 1 },
+    text: "召喚時、ランダムな相手か\n相手のエンティティに\n1ダメージを4回与える。" },
+  green_axolotl: { name: "緑色のウーパールーパー", type: "entity", cost: 8, atk: 3, hp: 3, mob: "mccg:green_axolotl", onSummon: { kind: "aquaRevive" },
+    text: "召喚時、自分の空いている\nマス全てに、死亡した自分の\n水生生物をコストが低い順に\n復活させる。" },
+  ruby_turtle: { name: "ルビーのカメ", type: "entity", cost: 3, atk: 1, hp: 2, mob: "mccg:ruby_turtle", onDeath: { kind: "drawLegend" },
+    text: "死亡時、自分のデッキから\nランダムなレジェンダリーを\n1枚引く。" },
+  recovery_compass: { name: "リカバリーコンパス", type: "skill", cost: 4, effects: [{ kind: "reviveBuff", value: 2 }],
+    text: "この試合中、自分の復活した\nエンティティは\n攻撃力+2・HP+2。" },
+  thunderstorm: { name: "雷雨", type: "skill", cost: 3, effects: [{ kind: "storm", turns: 3, dmg: 2 }],
+    text: "3ターンの間、自分のターン\n終了時、ランダムな相手の\nエンティティに2ダメージ。" },
+  soul_blaster: { name: "ソウルブラスター", type: "skill", cost: 0, effects: [{ kind: "soulBlast", dmg: 2 }],
+    text: "自分のアンデッドを全て\n死亡させ、その数×2回、\nランダムな相手か相手の\nエンティティに2ダメージ。" },
+  glow_ink: { name: "輝くイカスミ", type: "skill", cost: 2, effects: [{ kind: "inkDraw", value: 1 }],
+    text: "この試合中、自分のブロックが\n死亡した時、カードを\n1枚引く。" },
+  anvil_drop: { name: "金床落とし", type: "skill", cost: 4, effects: [{ kind: "anvil", count: 3, dmg: 8 }],
+    text: "相手のランダムなマス3つに\n金床を落とす。そこにいる\nエンティティに8ダメージ。" },
+  // ---- 第23弾 ----
+  chicken_tower: { name: "チキンジョッキータワー", type: "entity", cost: 8, atk: 4, hp: 4, mob: "minecraft:chicken",
+    riders: [{ mob: "minecraft:zombie", event: "minecraft:as_baby", carry: "mccg:carry_baby" }, { mob: "minecraft:zombie", event: "minecraft:as_baby", carry: "mccg:carry_baby" }, { mob: "minecraft:zombie", event: "minecraft:as_baby", carry: "mccg:carry_baby" }, { mob: "minecraft:zombie", event: "minecraft:as_baby" }],
+    onDeath: { kind: "giveCards", cards: ["chicken_jockey", "baby_zombie", "baby_zombie"], discount: 2 },
+    text: "死亡時、チキンジョッキー1枚と\n子供ゾンビ2枚を手札に加え、\nそのコスト-2。" },
+  strider_tower: { name: "ストライダータワー", type: "entity", cost: 8, atk: 3, hp: 4, mob: "minecraft:strider", striderAura: true, baseCarry: "mccg:carry_strider",
+    riders: [{ mob: "minecraft:strider", carry: "mccg:carry_strider" }, { mob: "minecraft:strider" }],
+    text: "場にいる間、自分のネザーの\nエンティティにスナイパー・\nみがわり・俊敏を付与する。" },
+  shadow: { name: "シャドウ", type: "entity", cost: 5, atk: 5, hp: 2, mob: "mccg:shadow", skillLimit: 4,
+    text: "場にいる間、相手は自分の\nターンにスキルカードを\n4枚までしか使えない。" },
+  soul_blaze: { name: "ソウルブレイズ", type: "entity", cost: 4, atk: 4, hp: 4, mob: "mccg:soul_blaze", burnAura: 1,
+    text: "場にいる間、相手の\nエンティティの炎上の\nダメージ+1。" },
+  duck: { name: "アヒル", type: "entity", cost: 1, atk: 2, hp: 3, mob: "mccg:duck", onSummon: { kind: "oppDraw", value: 1 },
+    text: "召喚時、相手はカードを\n1枚引く。" },
+  thorns_armor: { name: "茨の鎧", type: "skill", cost: 3, effects: [{ kind: "thorns", value: 1 }],
+    text: "この試合中、自分の\nプレイヤーが攻撃されると、\n攻撃してきた相手に\n1ダメージ反撃する。" },
+  bodyguard: { name: "ボディーガード", type: "skill", cost: 0, effects: [{ kind: "bodyguard" }],
+    text: "次の自分のターンが始まる\nまで、相手は自分の\nプレイヤーにしか\n攻撃できない。" },
+  sculk_catalyst: { name: "スカルクカタリスト", type: "skill", cost: 0, effects: [{ kind: "sacrificeCost", value: 2, target: "own" }],
+    text: "自分のエンティティ1体を\n死亡させ、このターンの\nコスト+2。" },
+  arctic_fox: { name: "ホッキョクギツネ", type: "entity", cost: 6, atk: 5, hp: 5, mob: "minecraft:fox", spawnEvent: "mccg:var1", summonWithEvent: true, onSummon: { kind: "skillShieldAll" },
+    text: "召喚時、自分のエンティティ\n全てに、次の相手のターンの\n間スキルのダメージを\n受けないを付与する。" },
+  dark_wolf: { name: "ダークウルフ", type: "entity", cost: 5, atk: 1, hp: 4, mob: "mccg:dark_wolf", drawAtk: 1,
+    text: "場にいる間、自分がカードを\n引くたび攻撃力+1。" },
+  wraith: { name: "レイス", type: "entity", cost: 2, atk: 2, hp: 3, mob: "mccg:wraith", skillImmune: true,
+    text: "スキルのダメージを受けない。" },
+  wither_horse: { name: "ウィザースケルトンホース", type: "entity", cost: 6, atk: 5, hp: 5, mob: "mccg:wither_horse",
+    onSummon: { kind: "giveRose" }, onAttack: { kind: "giveRose" }, onDeath: { kind: "giveRose" },
+    text: "召喚時・攻撃時・死亡時、\n相手の手札に\nウィザーローズを1枚加える。" },
+  black_allay: { name: "ブラックアレイ", type: "entity", cost: 4, atk: 4, hp: 4, mob: "mccg:black_allay", zeroKill: true,
+    text: "場にいる間、攻撃力0の\nエンティティは死亡する。" },
+  hell_keeper: { name: "ヘルキーパー", type: "entity", cost: 5, atk: 2, hp: 7, mob: "mccg:hell_keeper", keywords: ["taunt"], burnHeal: 1,
+    text: "みがわり\nエンティティが炎上の\nダメージを受けるたび、\nこのエンティティを1回復。" },
+  heaven_pig: { name: "天国のブタ", type: "entity", cost: 3, atk: 2, hp: 2, mob: "mccg:heaven_pig", onSummon: { kind: "heavenPig" },
+    text: "召喚時、相手の手札が5枚以上\nならHP+2とみがわり、\n4枚以下なら攻撃力+2と\n貫通を付与する。" },
+  blood_kraken: { name: "ブラッドクラーケン", type: "entity", cost: 6, atk: 2, hp: 6, mob: "mccg:blood_kraken", yawOffset: 180, onTurnEnd: { kind: "damageEveryone", value: 1 },
+    text: "自分のターン終了時、\n全てのエンティティに\n1ダメージ。" },
+  nether_zombie: { name: "ネザーゾンビ", type: "entity", cost: 7, atk: 5, hp: 5, mob: "mccg:nether_zombie", onDeath: { kind: "burnPlayer" },
+    text: "死亡時、相手のプレイヤーを\n炎上させる。" },
+  knockback_sword: { name: "ノックバックの剣", type: "skill", cost: 1, effects: [{ kind: "knockback", value: 1, target: "enemy" }],
+    text: "相手のエンティティに\n1ダメージ。前列にいて\n後ろが空いていれば\n後列に移動させる。" },
+  diamond_disc: { name: "ダイヤモンドの投擲ディスク", type: "skill", cost: 3, effects: [{ kind: "strike", value: 1, target: "enemyOrPlayer" }, { kind: "delayReturn", card: "diamond_disc", turns: 1 }],
+    text: "相手か相手のエンティティに\n1ダメージ。次の自分のターンに\nこのカードを手札に加える。\n(プレイヤーの攻撃とみなす)" },
+  sweep: { name: "なぎ払い", type: "skill", cost: 2, effects: [{ kind: "sweep", value: 1 }],
+    text: "相手の前列のエンティティに\n1ダメージ(プレイヤーの\n攻撃力の強化も足す)。\n(プレイヤーの攻撃とみなす)" },
+  heavy_hit: { name: "重撃", type: "skill", cost: 1, effects: [{ kind: "strike", value: 1, target: "enemy", vuln: true }],
+    text: "相手のエンティティに\n1ダメージ。以後そのエンティ\nティが受けるダメージ2倍。\n(プレイヤーの攻撃とみなす)" },
+  golden_dandelion: { name: "金のタンポポ", type: "skill", cost: 3, effects: [{ kind: "unbuffAll" }],
+    text: "相手の全てのエンティティの\n強化を消し、それ以後\n強化を受けなくする。" },
+  sus_stew: { name: "怪しげなシチュー", type: "skill", cost: 4, effects: [{ kind: "randomStatusAll" }],
+    text: "相手の全てのエンティティに\nランダムな状態異常を\n1つ付ける。" },
+  fire_res_potion: { name: "耐火のポーション", type: "skill", cost: 1, effects: [{ kind: "fireRes" }],
+    text: "この試合中、自分と自分の\nエンティティは炎上しない。" },
+  honey_bottle: { name: "ハチミツ入り瓶", type: "skill", cost: 1, effects: [{ kind: "poisonImmune" }],
+    text: "この試合中、自分と自分の\nエンティティは毒を受けない。" },
+  // ---- 第24弾（透明化・移動） ----
+  nitwit: { name: "無職の村人", type: "entity", cost: 1, atk: 1, hp: 1, mob: "mccg:nitwit", onDeath: { kind: "addCards", card: "emerald", count: 2 },
+    text: "死亡時、エメラルドを2枚\n手札に加える。" },
+  vllr: { name: "Vllr", type: "entity", cost: 10, atk: 4, hp: 3, mob: "mccg:vllr", keywords: ["legendary"], emeraldDouble: true, onSummon: { kind: "slayEmerald", target: "enemy" },
+    text: "召喚時、相手のエンティティ1体\nを死亡させ、コスト分の\nエメラルドを手札に加える。\n場にいる間、自分の\nエメラルドの効果が2倍。" },
+  hunter: { name: "狩人", type: "entity", cost: 2, atk: 3, hp: 2, mob: "mccg:hunter", keywords: ["sniper"], hunter: 2, onSummon: { kind: "addCards", card: "emerald", count: 1 },
+    text: "スナイパー\n召喚時、エメラルドを1枚手札に\n加える。場にいる間、エメラル\nドを使うと選んだ相手の\nエンティティに2ダメージ。" },
+  love_golem: { name: "ラブゴーレム", type: "entity", cost: 4, atk: 2, hp: 4, mob: "mccg:love_golem", keywords: ["taunt"], onTurnEnd: { kind: "reviveLowest" },
+    text: "みがわり\n自分のターン終了時、死亡した\n自分のエンティティを\nコストが低い順に1体復活。" },
+  maze_pillager: { name: "迷宮の略奪者", type: "entity", cost: 2, atk: 1, hp: 3, mob: "mccg:maze_pillager", keywords: ["sniper"], onAttack: { kind: "summonOwn", card: "vex" },
+    text: "スナイパー\n攻撃時、自分のエリアに\nヴェックスを召喚する。" },
+  dragon_statue: { name: "古代の龍石像", type: "entity", cost: 5, atk: 0, hp: 8, mob: "mccg:dragon_statue", keywords: ["taunt"], moveOnce: true, onTurnEnd: { kind: "columnBlast", value: 5 },
+    text: "みがわり\n自分のターン中、1回だけ好きな\nマスに移動できる。自分のターン\n終了時、同じ縦列の相手の\n前列のエンティティに5ダメージ。" },
+  shadow_witch: { name: "闇の魔女", type: "entity", cost: 3, atk: 3, hp: 3, mob: "mccg:shadow_witch", onSummon: { kind: "makeInvis", target: "own" },
+    text: "召喚時、自分のエンティティを\n1体選び、透明化を付ける。" },
+  robber_zombie: { name: "ロバーゾンビ", type: "entity", cost: 2, atk: 4, hp: 2, mob: "mccg:robber_zombie", startInvis: true, keywords: ["invis"],
+    text: "透明化" },
+  climb_zombie: { name: "ボルダリングゾンビ", type: "entity", cost: 6, atk: 6, hp: 5, mob: "mccg:climb_zombie", onSummon: { kind: "shuffleAll" },
+    text: "召喚時、全てのエンティティを\nランダムなマスに移動させる。" },
+  spotted_rabbit: { name: "ぶちウサギ", type: "entity", cost: 4, atk: 2, hp: 5, mob: "mccg:spotted_rabbit", moveHit: 2,
+    text: "場にいる間、エンティティが\n移動するたび、相手か相手の\nエンティティに2ダメージ。" },
+  night_bird: { name: "闇鳥", type: "entity", cost: 1, atk: 0, hp: 2, mob: "mccg:night_bird", startInvis: true, growOnce: 1, keywords: ["invis"],
+    text: "透明化\n1ターン後、攻撃力+1。" },
+  mushroom_cocco: { name: "ムッシュコッコ", type: "entity", cost: 3, atk: 2, hp: 2, mob: "mccg:mushroom_cocco", onSummon: { kind: "randomSkills", count: 3 },
+    text: "召喚時、ランダムなスキル\nカードを3枚手札に加える。" },
+  flashy_chicken: { name: "派手なニワトリ", type: "entity", cost: 3, atk: 1, hp: 1, mob: "mccg:flashy_chicken", onSummon: { kind: "revealAll" },
+    text: "召喚時、全てのエンティティの\n透明化を解除し、解除した\n数だけ攻撃力+3・HP+3。" },
+  invis_potion: { name: "透明化のポーション", type: "skill", cost: 2, effects: [{ kind: "makeInvis", target: "own" }],
+    text: "自分のエンティティ1体に\n透明化を付ける。" },
+  invis_lingering: { name: "透明化の残留ポーション", type: "skill", cost: 4, effects: [{ kind: "invisAll" }],
+    text: "自分の全てのエンティティに\n透明化を付ける。" },
+  assassin_dagger: { name: "アサシンダガー", type: "skill", cost: 3, effects: [{ kind: "assassin" }],
+    text: "この試合中、自分の透明化の\nエンティティは攻撃力+1と\n俊敏を持つ。\n（重ねると神速）" },
+  ice_wand: { name: "氷の杖", type: "skill", cost: 2, effects: [{ kind: "iceWand" }], choice: ["相手のエリアに氷を2個召喚", "相手の場の氷のHP+3"],
+    text: "選ぶ：相手のエリアに氷を\n2個召喚する／相手の場に\nいる氷のHP+3。" },
+  piston: { name: "ピストン", type: "skill", cost: 1, effects: [{ kind: "push", target: "enemyFront" }],
+    text: "相手の前列のエンティティを、\n後ろが空いていれば\n後列に移動させる。" },
+  broken_compass: { name: "壊れたコンパス", type: "skill", cost: 4, effects: [{ kind: "shuffleAll" }],
+    text: "全てのエンティティを\nランダムなマスに移動させる。" },
+  spike_field: { name: "スパイクフィールド", type: "skill", cost: 3, effects: [{ kind: "spikes", value: 2 }],
+    text: "この試合中、相手の\nエンティティが移動するたび、\nそのエンティティに2ダメージ。" },
+  agent: { name: "エージェント", type: "entity", cost: 3, atk: 3, hp: 4, mob: "mccg:agent", onSummon: { kind: "agentChoice" },
+    choice: ["攻撃がプレイヤーの攻撃とみなされる", "ブロックとみなされる", "自分のターン終了時、空いているマスに移動する", "透明化"],
+    text: "召喚時に選ぶ：攻撃がプレイ\nヤーの攻撃とみなされる／\nブロックとみなされる／ターン\n終了時に空きマスへ移動／透明化" },
+  diamond_spear: { name: "ダイヤモンドの槍", type: "skill", cost: 5, weapon: true, effects: [{ kind: "weapon", value: 3, uses: 3, pierce: true }],
+    text: "自分で攻撃できる（3回使用\nすると壊れる）3ダメージ。\n貫通。" },
+  netherite_spear: { name: "ネザライトの槍", type: "skill", cost: 7, effects: [{ kind: "zeroStrike", target: "enemyOrPlayer" }],
+    text: "この試合で使ったコスト0の\nカードの枚数だけ、相手か\n相手のエンティティにダメージ。\n(プレイヤーの攻撃とみなす)" },
+  // ---- 第25弾（没モブ・外伝作品） ----
+  dinnerbone: { name: "ディナーボーン", type: "skill", cost: 3, effects: [{ kind: "flipAll" }, { kind: "delayReturn", card: "dinnerbone", turns: 1 }],
+    text: "自分の全てのエンティティの\n攻撃力とHPを入れ替える(もう\n一度使うと元に戻る)。次の\n自分のターンにこのカードを\n手札に加える。" },
+  rana: { name: "ラナ", type: "entity", cost: 4, atk: 1, hp: 2, mob: "mccg:rana", keywords: ["legendary"], onTurnEnd: { kind: "healAllFull" },
+    text: "自分のターン終了時、\n自分の全てのエンティティの\nHPを全回復する。" },
+  dark_steve: { name: "ダークスティーブ", type: "entity", cost: 4, atk: 3, hp: 3, mob: "mccg:dark_steve", keywords: ["legendary"], darkAura: true, cardLimit: 4, onSummon: { kind: "darkUnbuff" },
+    text: "場にいる間、相手のエンティティ\nの強化を消し、強化させない。\n相手は1ターンにカードを\n4枚までしか使えない。" },
+  plank_golem: { name: "板ゴーレム", type: "entity", cost: 1, atk: 2, hp: 1, mob: "mccg:plank_golem", keywords: ["pierce"], text: "貫通" },
+  cobble_golem: { name: "丸石ゴーレム", type: "entity", cost: 2, atk: 1, hp: 3, mob: "mccg:cobble_golem", keywords: ["taunt"], onAttack: { kind: "slayBlock" },
+    text: "みがわり\n攻撃した相手がブロックなら\n死亡させる。" },
+  mossy_golem: { name: "苔ゴーレム", type: "entity", cost: 2, atk: 1, hp: 1, mob: "mccg:mossy_golem", onSummon: { kind: "healAllOwn", value: 1 }, onDeath: { kind: "healAllOwn", value: 1 }, onTurnEnd: { kind: "healAll", value: 1 },
+    text: "召喚時・死亡時・自分の\nターン終了時、自分の全ての\nエンティティを1回復。" },
+  grindstone_golem: { name: "砥石ゴーレム", type: "entity", cost: 3, atk: 2, hp: 3, mob: "mccg:grindstone_golem", onAttack: { kind: "grind" },
+    text: "攻撃した相手を束縛し、\n前列にいて後ろが空いて\nいれば後列に移動させる。" },
+  glare: { name: "グレア", type: "entity", cost: 3, atk: 3, hp: 3, mob: "mccg:glare", hoverY: 0.4, glare: true, onSummon: { kind: "glareSweep" },
+    text: "場にいる間、全てのエンティティ\nの透明化・スキル無効・束縛・\n強化不可を解除する。" },
+  rascal: { name: "ラスカル", type: "entity", cost: 4, atk: 3, hp: 5, mob: "mccg:rascal", onTurnEnd: { kind: "selfInvis" }, onDeath: { kind: "draw", value: 1 },
+    text: "自分のターン終了時、\n透明化を得る。\n死亡時、カードを1枚引く。" },
+  tuff_golem: { name: "タフゴーレム", type: "entity", cost: 5, atk: 3, hp: 1, mob: "mccg:tuff_golem", keywords: ["taunt"], onSummon: { kind: "tuffStore" }, onDeath: { kind: "returnStored" },
+    text: "みがわり\n召喚時、手札を好きな枚数削除\nし、その数だけHP+1。死亡時、\n削除したカードを手札に戻す。" },
+  crab: { name: "カニ", type: "entity", cost: 2, atk: 1, hp: 3, mob: "mccg:crab", keywords: ["double", "sniper"], text: "2回行動\nスナイパー" },
+  penguin: { name: "ペンギン", type: "entity", cost: 4, atk: 3, hp: 3, mob: "mccg:penguin", onSummon: { kind: "giveKw", kw: "godspeed", target: "ownAquatic" },
+    text: "召喚時、自分の水生生物を\n1体選び、神速を与える。" },
+  holy_power: { name: "聖なる力", type: "skill", cost: 3, effects: [{ kind: "globalMod", cat: "undead" }],
+    text: "この試合中、全ての\nアンデッドは\n攻撃力-1・HP-1。" },
+  impaling: { name: "水生特攻", type: "skill", cost: 3, effects: [{ kind: "globalMod", cat: "aquatic" }],
+    text: "この試合中、全ての\n水生生物は\n攻撃力-1・HP-1。" },
+  purify_seeds: { name: "浄化の種", type: "skill", cost: 3, effects: [{ kind: "globalMod", cat: "nether" }],
+    text: "この試合中、全ての\nネザーは\n攻撃力-1・HP-1。" },
+  nether_reactor: { name: "ネザーリアクターコア", type: "skill", cost: 2, effects: [{ kind: "netherize", target: "own" }],
+    text: "自分のエンティティを1体選び、\nネザーのエンティティとして\n扱う。" },
+  illager_king: { name: "邪悪な村人の王", type: "entity", cost: 8, atk: 4, hp: 4, mob: "mccg:illager_king", keywords: ["legendary", "sniper"], illagerPing: 1, onSummon: { kind: "kingIllager", count: 10, draw: 3 },
+    text: "スナイパー。召喚時、邪悪な\n村人のカード10枚をデッキに\n混ぜ3枚引く。自分の邪悪な村\n人の召喚時、相手側に1ダメージ。" },
+  target_dummy: { name: "ターゲットダミー", type: "entity", cost: 1, atk: 0, hp: 10, mob: "mccg:target_dummy", oppOnly: true, noRemove: true, fleeTurns: 4, onDeath: { kind: "summonerDraw", value: 5 },
+    text: "相手の場にしか召喚できない。\n死亡時、召喚したプレイヤーは\nカードを5枚引く。4ターン後\nに逃げる(死亡時効果なし)。" },
+  baby_ghast: { name: "ベビーガスト", type: "entity", cost: 0, atk: 0, hp: 1, mob: "mccg:baby_ghast", hoverY: 0.6, noAttack: true, giveAfter: { turns: 1, card: "ghastling2" },
+    text: "攻撃できない。\n1ターン後、コスト0・攻撃力2・\nHP2のガスリンを手札に加える。" },
+  ghastling2: { name: "ガスリン", type: "entity", cost: 0, atk: 2, hp: 2, mob: "minecraft:happy_ghast", spawnEvent: "minecraft:spawn_baby", summonWithEvent: true, hoverY: 0.5, onSummon: { kind: "stashDeck", pos: 4 },
+    token: true, sameAs: "ghastling", text: "召喚時、デッキから好きな\nカードを1枚選び、デッキの\n上から4枚目に置く。" },
+  cleric_book: { name: "聖職者の書", type: "skill", cost: 5, effects: [{ kind: "healAtk" }],
+    text: "この試合中、自分の\nエンティティが回復するたび、\nその攻撃力+1。" },
+};
+export const FLOWERS = ["poppy", "torchflower", "buttercup", "wither_rose", "pitcher_plant"];
+export const CATEGORIES = { animal: "動物", undead: "アンデッド", illager: "邪悪な村人", aquatic: "水生生物", block: "ブロック", nether: "ネザー", villager: "村人" };
+const CAT_OF = {
+  nitwit: ["villager"], vllr: ["villager"], hunter: ["villager"], maze_pillager: ["illager"], dragon_statue: ["block"], shadow_witch: ["illager"],
+  robber_zombie: ["undead"], climb_zombie: ["undead"], spotted_rabbit: ["animal"], night_bird: ["animal"], mushroom_cocco: ["animal"], flashy_chicken: ["animal"],
+  piston: ["block"], agent: [],
+  crab: ["aquatic", "animal"], penguin: ["aquatic", "animal"], illager_king: ["illager"], target_dummy: ["block"], baby_ghast: ["nether"], ghastling2: ["nether"],
+  chicken_tower: ["undead", "animal"], strider_tower: ["nether"], shadow: ["undead"], soul_blaze: ["nether"], duck: ["animal"], arctic_fox: ["animal"],
+  dark_wolf: ["animal"], wraith: ["undead"], wither_horse: ["undead", "nether"], heaven_pig: ["animal"], blood_kraken: ["aquatic"], nether_zombie: ["undead", "nether"],
+  sculk_catalyst: ["block"],
+  mooshroom: ["animal"], brown_mooshroom: ["animal"],
+  egg: ["animal"], ranch: ["animal"], hay_bale: ["animal"], animal_party: ["animal"], plains: ["animal"],
+  zombie_raid: ["undead"], monster_spawner: ["undead"], cave: ["undead"], abandoned_village: ["undead"],
+  raid: ["illager"], mansion: ["illager"], outpost: ["illager"], ominous_potion: ["illager"], ominous_trial: ["illager"], evocation: ["illager"],
+  monument: ["aquatic"], conduit: ["aquatic"], ocean: ["aquatic"], trident: ["aquatic"], boat: ["aquatic"],
+  build: ["block"], structure_block: ["block"], command_block: ["block"], lucky_block: ["block"], tnt: ["block"], branch_mining: ["block"],
+  leveling: ["block"], lucky_pickaxe: ["block"], silk_shovel: ["block"], builders: ["block"], mesa: ["block"],
+  nether_gate: ["nether"], nether_field: ["nether"], bastion: ["nether"], barter: ["nether"], dried_ghast: ["nether"], ruined_portal: ["nether"],
+  soul_lantern: ["nether"], respawn_anchor: ["nether"], fire_charge: ["nether"],
+  village: ["villager"], village_meeting: ["villager"], bell: ["villager"], hero_of_village: ["villager"], big_trade: ["villager"], helping: ["villager"],
+  baby_zombie: ["undead"], chicken_jockey: ["undead", "animal"], giant_zombie: ["undead"], drowned: ["undead", "aquatic"], magma_small: ["nether"], magma_medium: ["nether"], magma_large: ["nether"], pufferfish: ["aquatic"], bogged: ["undead"],
+  brown_wolf: ["animal"],
+  ice: ["block"], frostbite: ["undead"], ice_creeper: [], stray: ["undead"], iceologer: ["illager"], pink_sheep: ["animal"],
+  moon_cow: ["animal"], moolip: ["animal"], skeleton_wolf: ["undead", "animal"], bone_spider: ["undead"], ancient_guardian: ["aquatic"],
+  pink_wither: ["undead", "nether"], diamond_chicken: ["animal"], wildfire: ["nether"], rainbow_sheep: ["animal"], tnt_cannon: ["block"], redstone_cube: ["block"], crowned_pig: ["animal"], mimic_shulker: ["block"], nightmare_phantom: ["undead"], burning: ["nether"], bear: ["animal"], green_axolotl: ["aquatic"], ruby_turtle: ["aquatic"], soul_blaster: ["undead"], glow_ink: ["aquatic"], anvil_drop: ["block"], lucky_rabbit: ["animal"], brown_cow: ["animal"], johnny: ["illager"], obsidian: ["block"], dream_sniffer: ["animal"], cactus: ["block"], parent_zombie: ["undead"], brown_pig: ["animal"],
+  tropical_chicken: ["animal"], cold_chicken: ["animal"], illusioner: ["illager"], illusioner_shadow: ["illager"], moobloom: ["animal"], muddy_pig: ["animal"],
+  zombie_pigman: ["undead", "nether"], blue_axolotl: ["aquatic"], red_dragon: [], enchanter: ["illager"], geomancer: ["illager"], wither_storm: ["undead"],
+  zombie_nautilus: ["undead", "aquatic"], camel: ["animal"], camel_husk: ["undead", "animal"], killer_bunny: ["animal"], tadpole: ["aquatic", "animal"], frog_grown: ["animal"], tropical_fish: ["aquatic"], salmon: ["aquatic"],
+  zombie_horse: ["undead", "animal"], skeleton_horseman: ["undead"], spider_jockey: ["undead"], perfect_jockey: ["undead"], creaking: [], creaking_heart: ["block"],
+  husk: ["undead"], zombie_villager: ["undead", "villager"], parched: ["undead"],
+  piglin: ["nether"], piglin_brute: ["nether"], hoglin: ["nether"], zoglin: ["nether", "undead"], ghastling: ["nether"], happy_ghast: ["nether"],
+  goat: ["animal"], ocelot: ["animal"], frog: ["animal"], barrel: ["block"],
+  chick: ["animal"], chicken: ["animal"], rabbit: ["animal"], cod: ["aquatic"], bat: ["animal"],
+  zombie: ["undead"], skeleton: ["undead"], cat: ["animal"], wolf: ["animal"], bee: ["animal"], parrot: ["animal"],
+  pig: ["animal"], fox: ["animal"], sheep: ["animal"], nautilus: ["aquatic"], llama: ["animal"], sniffer: ["animal"],
+  vex: ["illager"], vex0: ["illager"], vindicator: ["illager"], evoker: ["illager"], pillager: ["illager"], pillager_leader: ["illager"],
+  ravager: ["illager"], dirt: ["block"], torchflower_seed: ["block"], pitcher_pod: ["block"], end_crystal: ["block"], panda: ["animal"], horse: ["animal"], donkey: ["animal"], armadillo: ["animal"], mule: ["animal"], squid: ["aquatic"], glow_squid: ["aquatic"], turtle: ["aquatic"], tamed_wolf: ["animal"], wither_skeleton: ["undead", "nether"], zombie_piglin: ["undead", "nether"], ghast: ["nether"], strider: ["nether"], blaze: ["nether"], wither: ["undead", "nether"], wither_angry: ["undead", "nether"], farmer: ["villager"], shepherd: ["villager"], librarian: ["villager"], cartographer: ["villager"], weaponsmith: ["villager"], armorer: ["villager"], cleric: ["villager"], toolsmith: ["villager"], wandering_trader: ["villager"], trader_llama: ["animal"], guardian: ["aquatic"], elder_guardian: ["aquatic"], dolphin: ["aquatic"], axolotl: ["aquatic"], phantom: ["undead"], cow: ["animal"],
+};
+const TAG_OF = { ice: ["ice"], frostbite: ["ice"], ice_creeper: ["ice"], stray: ["ice"], iceologer: ["ice"], cold_chicken: ["ice"], ice_ball: ["ice"], ice_bomb: ["ice"], snow_field: ["ice"] };
+for (const [id, c] of Object.entries(CARDS)) { c.cats = CAT_OF[id] ?? []; c.tags = TAG_OF[id] ?? []; c.legendary = (c.keywords ?? []).includes("legendary"); }
+  </script>
+
+  <script>
+    // =========================================================================
+    // 1. Core Constants & Metadata (Exact Match with cards.js)
+    // =========================================================================
+    const KEYWORDS = {
+      swift: { name: "俊敏", desc: "召喚したターンから攻撃できる（そのターンはプレイヤーを攻撃できない）" },
+      sniper: { name: "スナイパー", desc: "前列に守られている後列のエンティティも攻撃できる（同じ列の前列がいても攻撃できる）" },
+      double: { name: "2回行動", desc: "1ターンに2回攻撃できる" },
+      triple: { name: "3回行動", desc: "1ターンに3回攻撃できる" },
+      invis: { name: "透明化", desc: "このエンティティが攻撃するまで、相手は攻撃の対象に選べない（前列にいても後列やプレイヤーは守れない）" },
+      godspeed: { name: "神速", desc: "召喚したターンから攻撃でき、プレイヤーも攻撃できる" },
+      pierce: { name: "貫通", desc: "攻撃した相手と同じ縦の列にいるもう1体にもダメージ（反撃は攻撃した相手からだけ）" },
+      legendary: { name: "レジェンダリー", desc: "同じカードは1枚まで、レジェンダリー全体でデッキに3枚まで。召喚すると特別な演出が出る" },
+      taunt: { name: "みがわり", desc: "前列にいる間、相手はみがわり以外のエンティティとプレイヤーを攻撃できない（後列では効果なし）" },
+    };
+
+    const STATUS = {
+      bound: { name: "束縛", desc: "次の自分のターンが終わるまで攻撃できない" },
+      weak: { name: "弱体化", desc: "攻撃力が下がっている" },
+      poison: { name: "毒", desc: "自分と相手のターンが終わるたびに1ダメージ（プレイヤーにも付く）（4人対戦では、持ち主のターン終了時だけ）" },
+      burn: { name: "炎上", desc: "自分と相手のターンが終わるたびに、炎上の数だけダメージ（毒・氷とは別に数える）（4人対戦では、持ち主のターン終了時だけ）" },
+    };
+
+    const FLOWERS = ["poppy", "torchflower", "buttercup", "wither_rose", "pitcher_plant"];
+    const DECK_SIZE = 30;
+    const LEGEND_MAX = 3;
+    const MAX_COPIES = 2;
+    const CODE_CHARS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+    const CODE_MAX = 200;
+    const REMOVED_CARDS = { royal_guard: "pink_slime" };
+    const RELATED_EXTRA = {
+      creaking: ["creaking_heart"],
+      flower_field: FLOWERS,
+      illusioner: ["illusioner_shadow"],
+      egg: ["chick"],
+      ice_ball: ["ice"],
+      ice_bomb: ["ice"],
+      the_end: ["dragon_breath", "chorus_fruit", "ender_pearl"],
+      ruined_portal: ["gold_ingot"],
+      illusioner_shadow: ["illusioner"],
+      parent_zombie: ["zombie", "baby_zombie"],
+      mesa: ["cactus"],
+      leveling: ["dirt"],
+      brown_pig: ["dirt"],
+    };
+
+    const X2 = (...ids) => ids.flatMap((id) => [id, id]);
+    const STARTER_DECKS = [
+      {
+        name: "初期デッキ",
+        desc: "いろいろなモブで戦う、おすすめのデッキ",
+        cards: [
+          ...X2("chicken", "zombie", "cat", "parrot", "golden_apple", "tnt", "copper_golem"),
+          "rabbit", "bat", "skeleton", "creeper", "spider", "bee", "sheep", "sniffer",
+          "bookshelf", "cow", "ender_dragon", "bundle", "snow_golem", "slime_large", "wither", "warden"
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. Runtime Data Store & Parser
+    // =========================================================================
+    let CARDS = {};
+    let CATEGORIES = {};
+    let CARD_IDS = [];
+    let CODE_IDS = [];
+
+    function parseCardsScript(rawJsCode) {
+      // Strip export keywords so it can be safely evaluated in a scoped Function
+      const cleaned = rawJsCode
+        .replace(/export\s+const\s+/g, "const ")
+        .replace(/export\s+function\s+/g, "function ");
+
+      const runner = new Function(`
+        ${cleaned}
+        return {
+          CARDS: typeof CARDS !== 'undefined' ? CARDS : {},
+          CATEGORIES: typeof CATEGORIES !== 'undefined' ? CATEGORIES : {}
+        };
+      `);
+      return runner();
+    }
+
+    function initDatabase(rawJsCode) {
+      const parsed = parseCardsScript(rawJsCode);
+      CARDS = parsed.CARDS;
+      CATEGORIES = parsed.CATEGORIES;
+      CARD_IDS = Object.keys(CARDS);
+
+      // Ensure legendary boolean is hydrated
+      for (const [id, c] of Object.entries(CARDS)) {
+        c.id = id;
+        c.cats = c.cats ?? [];
+        c.tags = c.tags ?? [];
+        c.legendary = (c.keywords ?? []).includes("legendary");
+      }
+
+      // Build CODE_IDS matching cards.js logic for exact あいことば compatibility
+      CODE_IDS = CARD_IDS.filter((id) => !CARDS[id].special && !CARDS[id].token);
+      for (const [id, after] of Object.entries(REMOVED_CARDS)) {
+        const idx = CODE_IDS.indexOf(after);
+        if (idx >= 0 && !CODE_IDS.includes(id)) {
+          CODE_IDS.splice(idx + 1, 0, id);
+        }
+      }
+
+      document.getElementById("total-cards-badge").textContent = `${CARD_IDS.length}枚収録`;
+    }
+
+    // =========================================================================
+    // 3. Helper Functions (Deck Rules, あいことば, Related Cards)
+    // =========================================================================
+    const maxCopies = (id) => (CARDS[id]?.legendary ? 1 : MAX_COPIES);
+    const isDeckLegal = (id) => Boolean(CARDS[id] && !CARDS[id].special && !CARDS[id].token && !CARDS[id].noDeck);
+    const cardLabel = (id) => (id === "illusioner_shadow" ? "イリュージョナーの影" : (CARDS[id]?.name ?? id));
+
+    function relatedCards(id) {
+      const d = CARDS[id];
+      if (!d) return [];
+      const out = new Set(RELATED_EXTRA[id] ?? []);
+      const walk = (v) => {
+        if (typeof v === "string") {
+          if ((v !== id && CARDS[v] && v !== "ice") || (v === "ice" && id !== "ice" && CARDS[v])) {
+            out.add(v);
+          }
+        } else if (Array.isArray(v)) {
+          v.forEach(walk);
+        } else if (v && typeof v === "object") {
+          for (const [k, x] of Object.entries(v)) {
+            if (!["name", "text", "mob", "spawnEvent", "kind", "cat", "tag", "target", "type", "art", "id"].includes(k)) {
+              walk(x);
+            }
+          }
+        }
+      };
+      walk({ ...d, cats: undefined, tags: undefined, keywords: undefined });
+      out.delete(id);
+      return [...out].filter((x) => CARDS[x]);
+    }
+
+    function validateDeck(deck) {
+      if (!Array.isArray(deck)) return "デッキがありません";
+      if (deck.length !== DECK_SIZE) return `デッキは${DECK_SIZE}枚ちょうどにしてください（現在 ${deck.length}枚）`;
+      const count = {};
+      for (const id of deck) {
+        if (!isDeckLegal(id)) return `デッキに入れられないカードが含まれています: ${CARDS[id]?.name ?? id}`;
+        count[id] = (count[id] ?? 0) + 1;
+        if (count[id] > maxCopies(id)) {
+          return `${CARDS[id].legendary ? "レジェンダリーカード" : "同じカード"}は${maxCopies(id)}枚までです: ${CARDS[id].name}`;
+        }
+      }
+      const leg = deck.filter((id) => CARDS[id].legendary).length;
+      if (leg > LEGEND_MAX) return `レジェンダリーカードはデッキに${LEGEND_MAX}枚までです（現在 ${leg}枚）`;
+      return null;
+    }
+
+    function deckToCode(deck) {
+      const count = {};
+      for (const id of deck) count[id] = (count[id] ?? 0) + 1;
+      let n = 0n, mul = 1n;
+      for (const id of CODE_IDS) {
+        const r = BigInt(maxCopies(id) + 1);
+        n += BigInt(Math.min(count[id] ?? 0, maxCopies(id))) * mul;
+        mul *= r;
+      }
+      const digits = [];
+      while (n > 0n) {
+        digits.push(Number(n % 32n));
+        n /= 32n;
+      }
+      let sum = 7;
+      digits.forEach((d, i) => {
+        sum = (sum * 31 + d * (i + 3)) % 32;
+      });
+      const all = [sum, ...digits];
+      return all.map((d, k) => CODE_CHARS[(d + k * 7 + 3) % 32]).join("");
+    }
+
+    function codeToDeck(code) {
+      const s = String(code ?? "")
+        .toUpperCase()
+        .replace(/[\s\-ー_・.。、,]/g, "")
+        .replace(/O/g, "0")
+        .replace(/I/g, "1");
+      if (s.length < 2 || s.length > CODE_MAX) return null;
+      const all = [];
+      for (let k = 0; k < s.length; k++) {
+        const i = CODE_CHARS.indexOf(s[k]);
+        if (i < 0) return null;
+        all.push((((i - k * 7 - 3) % 32) + 64) % 32);
+      }
+      const [chk, ...digits] = all;
+      let sum = 7;
+      digits.forEach((d, i) => {
+        sum = (sum * 31 + d * (i + 3)) % 32;
+      });
+      if (sum !== chk) return null;
+      let n = 0n;
+      for (let i = digits.length - 1; i >= 0; i--) {
+        n = n * 32n + BigInt(digits[i]);
+      }
+      const deck = [];
+      let removed = 0;
+      for (const id of CODE_IDS) {
+        const r = BigInt(maxCopies(id) + 1);
+        const c = Number(n % r);
+        n /= r;
+        if (!CARDS[id]) {
+          removed += c;
+          continue;
+        }
+        for (let i = 0; i < c; i++) deck.push(id);
+      }
+      if (n !== 0n) return null;
+      if (removed) return deck;
+      return validateDeck(deck) ? null : deck;
+    }
+
+    // =========================================================================
+    // 4. Application State
+    // =========================================================================
+    const state = {
+      mode: "database", // 'database' | 'builder'
+      view: "grid",     // 'grid' | 'table'
+      search: "",
+      type: "all",      // 'all' | 'entity' | 'skill' | 'field'
+      cost: "all",      // 'all' | '0'..'9' | '10+'
+      category: "all",
+      keyword: "all",
+      showTokens: false,
+      sort: "cost-asc",
+      deck: [],         // array of card IDs
+    };
+
+    // Load saved deck from localStorage if available
+    try {
+      const saved = JSON.parse(localStorage.getItem("mccg_saved_deck") || "[]");
+      if (Array.isArray(saved)) {
+        state.deck = saved.filter((id) => isDeckLegal(id));
+      }
+    } catch {}
+
+    function saveDeckToStorage() {
+      try {
+        localStorage.setItem("mccg_saved_deck", JSON.stringify(state.deck));
+      } catch {}
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toast-container");
+      const el = document.createElement("div");
+      const colors = {
+        info: "bg-slate-800 border-slate-600 text-white",
+        success: "bg-emerald-950/95 border-emerald-500/60 text-emerald-200",
+        error: "bg-rose-950/95 border-rose-500/60 text-rose-200",
+        warn: "bg-amber-950/95 border-amber-500/60 text-amber-200",
+      };
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transform = "translateY(6px)";
+        setTimeout(() => el.remove(), 300);
+      }, 2600);
+    }
+
+    // =========================================================================
+    // 5. Filtering & Sorting Logic
+    // =========================================================================
+    function getFilteredCards() {
+      const q = state.search.trim().toLowerCase();
+
+      let list = CARD_IDS.map((id, index) => ({ ...CARDS[id], _index: index })).filter((c) => {
+        // Token / Special filter
+        if (!state.showTokens && (c.token || c.special || c.noDeck)) {
+          return false;
+        }
+
+        // Type filter
+        if (state.type === "entity" && c.type !== "entity") return false;
+        if (state.type === "skill" && (c.type !== "skill" || c.field)) return false;
+        if (state.type === "field" && !c.field) return false;
+
+        // Cost filter
+        if (state.cost !== "all") {
+          if (state.cost === "10+") {
+            if (c.cost < 10) return false;
+          } else if (c.cost !== Number(state.cost)) {
+            return false;
+          }
+        }
+
+        // Category filter
+        if (state.category !== "all") {
+          if (state.category === "none") {
+            if (c.cats.length > 0) return false;
+          } else if (!c.cats.includes(state.category)) {
+            return false;
+          }
+        }
+
+        // Keyword / Attribute filter
+        if (state.keyword !== "all") {
+          if (state.keyword === "weapon") {
+            if (!c.weapon) return false;
+          } else if (state.keyword === "poisonCard") {
+            if (!c.poisonCard && !(c.text ?? "").includes("毒")) return false;
+          } else {
+            const kwName = KEYWORDS[state.keyword]?.name ?? "";
+            const hasKw = (c.keywords ?? []).includes(state.keyword) || (kwName && (c.text ?? "").includes(kwName));
+            if (!hasKw) return false;
+          }
+        }
+
+        // Text search
+        if (q) {
+          const catText = c.cats.map((k) => CATEGORIES[k] ?? "").join(" ");
+          const kwText = (c.keywords ?? []).map((k) => KEYWORDS[k]?.name ?? "").join(" ");
+          const haystack = `${c.name} ${c.id} ${c.text ?? ""} ${catText} ${kwText} ${c.mob ?? ""}`.toLowerCase();
+          if (!haystack.includes(q)) return false;
+        }
+
+        return true;
+      });
+
+      // Sorting
+      list.sort((a, b) => {
+        switch (state.sort) {
+          case "cost-asc":
+            return a.cost - b.cost || a._index - b._index;
+          case "cost-desc":
+            return b.cost - a.cost || a._index - b._index;
+          case "atk-desc":
+            return (b.atk ?? -1) - (a.atk ?? -1) || a.cost - b.cost;
+          case "hp-desc":
+            return (b.hp ?? -1) - (a.hp ?? -1) || a.cost - b.cost;
+          case "name-asc":
+            return a.name.localeCompare(b.name, "ja");
+          case "default":
+          default:
+            return a._index - b._index;
+        }
+      });
+
+      return list;
+    }
+
+    // =========================================================================
+    // 6. UI Rendering: Cards Grid & Table
+    // =========================================================================
+    function formatEffectHtml(text) {
+      if (!text) return '<span class="text-slate-600 italic">（効果なし）</span>';
+      let escaped = text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+
+      // Highlight keyword names
+      const kwHighlightColors = {
+        "レジェンダリー": "text-amber-400 font-bold",
+        "俊敏": "text-cyan-300 font-bold",
+        "神速": "text-sky-300 font-bold",
+        "スナイパー": "text-rose-300 font-bold",
+        "みがわり": "text-emerald-300 font-bold",
+        "貫通": "text-orange-300 font-bold",
+        "2回行動": "text-violet-300 font-bold",
+        "3回行動": "text-fuchsia-300 font-bold",
+        "透明化": "text-indigo-300 font-bold",
+        "フィールド": "text-lime-400 font-bold",
+      };
+
+      for (const [word, cls] of Object.entries(kwHighlightColors)) {
+        escaped = escaped.replaceAll(word, `<span class="${cls}">${word}</span>`);
+      }
+
+      // Highlight trigger prefixes
+      escaped = escaped.replace(/(召喚時|死亡時|攻撃時|反撃時|エメラルド|自分のターン終了時|自分のターン開始時|場にいる間)[:：]/g, '<span class="text-slate-200 font-bold">$1:</span>');
+
+      return escaped.replace(/\n/g, "<br>");
+    }
+
+    function getCardTypeBadge(c) {
+      if (c.field) {
+        return `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-lime-500/15 text-lime-300 border border-lime-500/30">フィールド</span>`;
+      }
+      if (c.type === "entity") {
+        return `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">エンティティ</span>`;
+      }
+      return `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-500/15 text-purple-300 border border-purple-500/30">スキル</span>`;
+    }
+
+    function getDeckCountOf(id) {
+      let n = 0;
+      for (const x of state.deck) if (x === id) n++;
+      return n;
+    }
+
+    function renderCards() {
+      const cards = getFilteredCards();
+      document.getElementById("filter-result-count").textContent = `表示: ${cards.length}枚`;
+
+      const gridEl = document.getElementById("cards-grid");
+      const tableWrap = document.getElementById("cards-table-wrapper");
+      const tableBody = document.getElementById("cards-table-body");
+      const emptyEl = document.getElementById("empty-state");
+
+      if (cards.length === 0) {
+        gridEl.innerHTML = "";
+        tableBody.innerHTML = "";
+        gridEl.classList.add("hidden");
+        tableWrap.classList.add("hidden");
+        emptyEl.classList.remove("hidden");
+        return;
+      }
+
+      emptyEl.classList.add("hidden");
+
+      if (state.view === "grid") {
+        gridEl.classList.remove("hidden");
+        tableWrap.classList.add("hidden");
+
+        gridEl.innerHTML = cards.map((c) => {
+          const inDeck = getDeckCountOf(c.id);
+          const limit = maxCopies(c.id);
+          const legal = isDeckLegal(c.id);
+          const borderCls = c.legendary
+            ? "border-amber-500/60 legendary-glow"
+            : inDeck > 0
+              ? "border-emerald-500/60"
+              : "border-slate-800 hover:border-slate-600";
+
+          const catBadges = c.cats.map((k) =>
+            `<span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-800 text-slate-300 border border-slate-700/70">${CATEGORIES[k]}</span>`
+          ).join("");
+
+          const tokenBadge = !legal
+            ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-700/80 text-slate-300">専用/トークン</span>`
+            : "";
+
+          const statsHtml = c.type === "entity"
+            ? `<div class="flex items-center gap-2 text-xs font-black font-mono">
+                <span class="px-2 py-0.5 rounded-lg bg-rose-950/90 text-rose-400 border border-rose-800/60 flex items-center gap-1" title="攻撃力">
+                  ⚔ ${c.atk}
+                </span>
+                <span class="px-2 py-0.5 rounded-lg bg-emerald-950/90 text-emerald-400 border border-emerald-800/60 flex items-center gap-1" title="HP">
+                  ♥ ${c.hp}
+                </span>
+              </div>`
+            : `<div class="text-[11px] font-bold text-slate-500">${c.weapon ? "🗡 武器スキル" : (c.field ? "🗺 永続フィールド" : "✨ スキル効果")}</div>`;
+
+          const deckControlsHtml = legal
+            ? `<div class="flex items-center gap-1" onclick="event.stopPropagation()">
+                ${inDeck > 0 ? `<button onclick="removeCardFromDeck('${c.id}')" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-rose-900/80 text-slate-200 hover:text-white font-bold text-sm border border-slate-700 flex items-center justify-center transition">−</button>` : ""}
+                <button onclick="addCardToDeck('${c.id}')" ${inDeck >= limit || state.deck.length >= DECK_SIZE ? "disabled" : ""} class="px-2.5 h-7 rounded-lg text-xs font-bold flex items-center gap-1 transition ${inDeck >= limit || state.deck.length >= DECK_SIZE ? "bg-slate-800/60 text-slate-500 cursor-not-allowed border border-slate-800" : "bg-emerald-600 hover:bg-emerald-500 text-white shadow"}">
+                  <span>＋</span>
+                  ${inDeck > 0 ? `<span class="font-mono">${inDeck}/${limit}</span>` : `<span>追加</span>`}
+                </button>
+              </div>`
+            : `<span class="text-[10px] text-slate-500 font-medium">デッキ不可</span>`;
+
+          return `
+            <article onclick="openCardModal('${c.id}')" class="card-hover cursor-pointer bg-slate-900/95 border ${borderCls} rounded-2xl p-3.5 flex flex-col justify-between gap-2.5 relative overflow-hidden">
+              <div>
+                <!-- Header: Cost + Name -->
+                <div class="flex items-start justify-between gap-2 mb-2">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 text-slate-950 font-black font-mono text-sm flex items-center justify-center shrink-0 shadow-md shadow-sky-950/60 border border-sky-200/50">
+                      ${c.cost}
+                    </div>
+                    <div class="min-w-0">
+                      <h3 class="font-bold text-sm sm:text-[15px] text-white truncate flex items-center gap-1">
+                        ${c.legendary ? '<span class="text-amber-400 text-xs">★</span>' : ''}
+                        <span class="truncate">${c.name}</span>
+                      </h3>
+                      <div class="flex items-center gap-1 flex-wrap mt-0.5">
+                        ${getCardTypeBadge(c)}
+                        ${tokenBadge}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Categories -->
+                ${catBadges ? `<div class="flex items-center gap-1 flex-wrap mb-2">${catBadges}</div>` : ""}
+
+                <!-- Effect Text -->
+                <div class="bg-slate-950/75 border border-slate-800/80 rounded-xl p-2.5 text-xs text-slate-300 leading-relaxed min-h-[68px]">
+                  ${formatEffectHtml(c.text)}
+                </div>
+              </div>
+
+              <!-- Footer: ATK/HP & Deck Button -->
+              <div class="flex items-center justify-between pt-1.5 border-t border-slate-800/80">
+                ${statsHtml}
+                ${deckControlsHtml}
+              </div>
+            </article>
+          `;
+        }).join("");
+      } else {
+        gridEl.classList.add("hidden");
+        tableWrap.classList.remove("hidden");
+
+        tableBody.innerHTML = cards.map((c) => {
+          const inDeck = getDeckCountOf(c.id);
+          const limit = maxCopies(c.id);
+          const legal = isDeckLegal(c.id);
+          const cats = c.cats.map((k) => CATEGORIES[k]).join("・") || "—";
+          const stats = c.type === "entity"
+            ? `<span class="text-rose-400 font-bold">${c.atk}</span> <span class="text-slate-600">/</span> <span class="text-emerald-400 font-bold">${c.hp}</span>`
+            : `<span class="text-slate-600">—</span>`;
+
+          return `
+            <tr onclick="openCardModal('${c.id}')" class="hover:bg-slate-800/60 cursor-pointer transition">
+              <td class="py-2.5 px-3 text-center">
+                <span class="inline-flex w-7 h-7 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/40 font-mono font-bold text-xs items-center justify-center">${c.cost}</span>
+              </td>
+              <td class="py-2.5 px-3 font-bold text-white">
+                <div class="flex items-center gap-1.5">
+                  ${c.legendary ? '<span class="text-amber-400">★</span>' : ''}
+                  <span>${c.name}</span>
+                  ${!legal ? '<span class="text-[10px] px-1.5 py-0.2 rounded bg-slate-800 text-slate-400">専用</span>' : ''}
+                </div>
+              </td>
+              <td class="py-2.5 px-3">${getCardTypeBadge(c)}</td>
+              <td class="py-2.5 px-3 text-center font-mono text-xs">${stats}</td>
+              <td class="py-2.5 px-3 text-xs text-slate-300">${cats}</td>
+              <td class="py-2.5 px-3 text-xs text-slate-300 leading-snug">${(c.text || "—").replace(/\n/g, " ")}</td>
+              <td class="py-2.5 px-3 text-right" onclick="event.stopPropagation()">
+                ${legal ? `
+                  <div class="inline-flex items-center gap-1">
+                    ${inDeck > 0 ? `<button onclick="removeCardFromDeck('${c.id}')" class="w-6 h-6 rounded bg-slate-800 hover:bg-rose-900 text-white text-xs font-bold">−</button>` : ""}
+                    <button onclick="addCardToDeck('${c.id}')" ${inDeck >= limit || state.deck.length >= DECK_SIZE ? "disabled" : ""} class="px-2 h-6 rounded text-xs font-bold ${inDeck >= limit || state.deck.length >= DECK_SIZE ? "bg-slate-800 text-slate-500" : "bg-emerald-600 hover:bg-emerald-500 text-white"}">
+                      ${inDeck > 0 ? `${inDeck}/${limit}` : "+追加"}
+                    </button>
+                  </div>
+                ` : `<span class="text-[11px] text-slate-600">不可</span>`}
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+    }
+
+    // =========================================================================
+    // 7. Deck Builder Operations & Rendering
+    // =========================================================================
+    function addCardToDeck(id) {
+      if (!isDeckLegal(id)) {
+        showToast("トークン・専用カードはデッキに入れられません", "error");
+        return;
+      }
+      if (state.deck.length >= DECK_SIZE) {
+        showToast(`デッキは最大${DECK_SIZE}枚までです`, "warn");
+        return;
+      }
+      const cur = getDeckCountOf(id);
+      const limit = maxCopies(id);
+      if (cur >= limit) {
+        showToast(`${CARDS[id].name}は${limit}枚までです`, "warn");
+        return;
+      }
+      if (CARDS[id].legendary) {
+        const legCount = state.deck.filter((x) => CARDS[x]?.legendary).length;
+        if (legCount >= LEGEND_MAX) {
+          showToast(`レジェンダリーはデッキ全体で${LEGEND_MAX}枚までです`, "warn");
+          return;
+        }
+      }
+      state.deck.push(id);
+      saveDeckToStorage();
+      renderCards();
+      renderDeckSidebar();
+    }
+
+    function removeCardFromDeck(id) {
+      const idx = state.deck.indexOf(id);
+      if (idx >= 0) {
+        state.deck.splice(idx, 1);
+        saveDeckToStorage();
+        renderCards();
+        renderDeckSidebar();
+      }
+    }
+
+    function clearDeck() {
+      if (state.deck.length === 0) return;
+      state.deck = [];
+      saveDeckToStorage();
+      renderCards();
+      renderDeckSidebar();
+      showToast("デッキを空にしました", "info");
+    }
+
+    function loadStarterDeck() {
+      state.deck = STARTER_DECKS[0].cards.filter((id) => isDeckLegal(id));
+      saveDeckToStorage();
+      renderCards();
+      renderDeckSidebar();
+      showToast("「初期デッキ（30枚）」を読み込みました", "success");
+    }
+
+    function copyDeckCode() {
+      const err = validateDeck(state.deck);
+      if (err) {
+        showToast(`30枚完成後に生成できます（${err}）`, "warn");
+        return;
+      }
+      const code = deckToCode(state.deck);
+      const input = document.getElementById("deck-code-input");
+      input.value = code;
+      input.select();
+      try {
+        document.execCommand("copy");
+        showToast("あいことばをクリップボードにコピーしました！", "success");
+      } catch {
+        showToast("あいことばを生成しました", "success");
+      }
+    }
+
+    function importDeckFromInput() {
+      const raw = document.getElementById("deck-code-input").value.trim();
+      if (!raw) {
+        showToast("あいことばを入力してください", "warn");
+        return;
+      }
+      const decoded = codeToDeck(raw);
+      if (!decoded) {
+        showToast("無効なあいことばです。文字を確認してください", "error");
+        return;
+      }
+      state.deck = decoded;
+      saveDeckToStorage();
+      renderCards();
+      renderDeckSidebar();
+      showToast(`あいことばからデッキ（${decoded.length}枚）を読み込みました！`, "success");
+    }
+
+    function renderDeckSidebar() {
+      const total = state.deck.length;
+      const legCount = state.deck.filter((id) => CARDS[id]?.legendary).length;
+
+      document.getElementById("nav-deck-count").textContent = `${total}/${DECK_SIZE}`;
+      document.getElementById("deck-count-pill").textContent = `${total} / ${DECK_SIZE}`;
+      document.getElementById("deck-legend-pill").textContent = `★ ${legCount}/${LEGEND_MAX}`;
+
+      const validationMsg = document.getElementById("deck-validation-msg");
+      const err = validateDeck(state.deck);
+      if (!err) {
+        validationMsg.textContent = "✓ デッキ完成！あいことばをコピーできます";
+        validationMsg.className = "text-[11px] text-emerald-400 font-bold mt-0.5";
+        document.getElementById("deck-code-input").value = deckToCode(state.deck);
+      } else {
+        validationMsg.textContent = err;
+        validationMsg.className = "text-[11px] text-amber-400 mt-0.5";
+      }
+
+      // Cost curve & Type breakdown
+      const buckets = new Array(11).fill(0);
+      let entities = 0, skills = 0, fields = 0;
+      for (const id of state.deck) {
+        const c = CARDS[id];
+        if (!c) continue;
+        buckets[Math.min(10, c.cost)]++;
+        if (c.field) fields++;
+        else if (c.type === "entity") entities++;
+        else skills++;
+      }
+
+      document.getElementById("deck-type-ratio").textContent = `生物 ${entities} / スキル ${skills} / 場 ${fields}`;
+      const maxBucket = Math.max(1, ...buckets);
+      document.getElementById("cost-curve-bars").innerHTML = buckets.map((cnt, i) => {
+        const pct = Math.round((cnt / maxBucket) * 100);
+        return `
+          <div class="h-full flex flex-col justify-end items-center group" title="コスト${i === 10 ? '10+' : i}: ${cnt}枚">
+            <span class="text-[9px] font-mono text-slate-400 mb-0.5">${cnt > 0 ? cnt : ""}</span>
+            <div class="w-full rounded-t bg-sky-500/80 group-hover:bg-emerald-400 transition-all" style="height: ${cnt > 0 ? Math.max(12, pct) : 4}%; opacity: ${cnt > 0 ? 1 : 0.2}"></div>
+          </div>
+        `;
+      }).join("");
+
+      // Group cards in deck
+      const listEl = document.getElementById("deck-list-container");
+      if (total === 0) {
+        listEl.innerHTML = `
+          <div class="flex-1 flex flex-col items-center justify-center text-center py-8 px-4 border border-dashed border-slate-800 rounded-xl">
+            <p class="text-xs font-bold text-slate-400 mb-1">デッキにカードがありません</p>
+            <p class="text-[11px] text-slate-500 mb-3">左の一覧の「＋追加」ボタンで30枚まで選べます</p>
+            <button onclick="loadStarterDeck()" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-xs font-bold">
+              初期デッキをセットする
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      const counts = {};
+      for (const id of state.deck) counts[id] = (counts[id] ?? 0) + 1;
+      const uniqueIds = Object.keys(counts).sort((a, b) => CARDS[a].cost - CARDS[b].cost || a.localeCompare(b));
+
+      listEl.innerHTML = uniqueIds.map((id) => {
+        const c = CARDS[id];
+        const qty = counts[id];
+        const limit = maxCopies(id);
+        return `
+          <div onclick="openCardModal('${id}')" class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-950/90 hover:bg-slate-800/80 border ${c.legendary ? 'border-amber-500/40' : 'border-slate-800'} cursor-pointer transition">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-6 h-6 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/40 font-mono font-bold text-xs flex items-center justify-center shrink-0">${c.cost}</span>
+              <span class="text-xs font-bold text-white truncate">
+                ${c.legendary ? '<span class="text-amber-400">★</span> ' : ''}${c.name}
+              </span>
+            </div>
+            <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+              <span class="text-xs font-mono font-bold text-emerald-400 mr-1">×${qty}</span>
+              <button onclick="removeCardFromDeck('${id}')" class="w-6 h-6 rounded bg-slate-800 hover:bg-rose-900 text-slate-200 text-xs font-bold">−</button>
+              <button onclick="addCardToDeck('${id}')" ${qty >= limit || total >= DECK_SIZE ? "disabled" : ""} class="w-6 h-6 rounded text-xs font-bold ${qty >= limit || total >= DECK_SIZE ? "bg-slate-900 text-slate-600" : "bg-slate-800 hover:bg-emerald-700 text-emerald-300"}">＋</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // 8. Card Detail Modal (with Clickable Related Cards)
+    // =========================================================================
+    function openCardModal(id) {
+      const c = CARDS[id];
+      if (!c) return;
+      const modal = document.getElementById("card-modal");
+      const box = document.getElementById("card-modal-box");
+
+      const relIds = relatedCards(id);
+      const kws = [...(c.keywords ?? [])];
+      for (const [k, w] of Object.entries(KEYWORDS)) {
+        if (!kws.includes(k) && (c.text ?? "").includes(w.name)) kws.push(k);
+      }
+      const statuses = Object.values(STATUS).filter((w) => (c.text ?? "").includes(w.name));
+      const legal = isDeckLegal(id);
+      const inDeck = getDeckCountOf(id);
+      const limit = maxCopies(id);
+
+      box.innerHTML = `
+        <div class="flex items-start justify-between gap-3 border-b border-slate-800 pb-4 mb-4">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 text-slate-950 font-black font-mono text-xl flex items-center justify-center shadow-lg border border-sky-200/60 shrink-0">
+              ${c.cost}
+            </div>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h2 class="text-xl font-black text-white">${c.legendary ? '<span class="text-amber-400">★</span> ' : ''}${c.name}</h2>
+                ${getCardTypeBadge(c)}
+                ${!legal ? '<span class="px-2 py-0.5 rounded-md text-xs font-bold bg-slate-800 text-slate-300">トークン / デッキ不可</span>' : ''}
+              </div>
+              <div class="flex items-center gap-2 flex-wrap mt-1 text-xs text-slate-400">
+                <span class="font-mono">ID: ${c.id}</span>
+                ${c.mob ? `<span>• Mob: <code class="text-slate-300">${c.mob}</code></span>` : ''}
+              </div>
+            </div>
+          </div>
+          <button onclick="closeCardModal()" class="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Stats & Categories -->
+        <div class="flex flex-wrap items-center gap-2.5 mb-4">
+          ${c.type === "entity" ? `
+            <span class="px-3 py-1 rounded-xl bg-rose-950/90 text-rose-400 border border-rose-800/70 text-sm font-black font-mono">⚔ 攻撃力 ${c.atk}</span>
+            <span class="px-3 py-1 rounded-xl bg-emerald-950/90 text-emerald-400 border border-emerald-800/70 text-sm font-black font-mono">♥ HP ${c.hp}</span>
+          ` : ''}
+          ${c.cats.map((k) => `<span class="px-2.5 py-1 rounded-xl bg-slate-800 text-cyan-300 border border-slate-700 text-xs font-bold">カテゴリ: ${CATEGORIES[k]}</span>`).join("")}
+        </div>
+
+        <!-- Effect Box -->
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 mb-4">
+          <div class="text-xs font-bold text-emerald-400 mb-1.5">【カード効果】</div>
+          <div class="text-sm text-slate-200 leading-relaxed">${formatEffectHtml(c.text)}</div>
+        </div>
+
+        <!-- Choices if any -->
+        ${c.choice ? `
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 mb-4">
+            <div class="text-xs font-bold text-amber-400 mb-1.5">【選択効果】</div>
+            <ul class="space-y-1 text-xs text-slate-300 list-disc list-inside">
+              ${c.choice.map((ch) => `<li>${ch}</li>`).join("")}
+            </ul>
+          </div>
+        ` : ''}
+
+        <!-- Keywords -->
+        ${kws.length ? `
+          <div class="mb-4">
+            <div class="text-xs font-bold text-amber-400 mb-2">【キーワード能力】</div>
+            <div class="space-y-2">
+              ${kws.map((k) => `
+                <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl p-2.5 text-xs">
+                  <span class="font-bold text-amber-300">${KEYWORDS[k].name}：</span>
+                  <span class="text-slate-300">${KEYWORDS[k].desc}</span>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- Statuses -->
+        ${statuses.length ? `
+          <div class="mb-4">
+            <div class="text-xs font-bold text-purple-400 mb-2">【状態異常】</div>
+            <div class="space-y-2">
+              ${statuses.map((s) => `
+                <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl p-2.5 text-xs">
+                  <span class="font-bold text-purple-300">${s.name}：</span>
+                  <span class="text-slate-300">${s.desc}</span>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- Related Cards -->
+        ${relIds.length ? `
+          <div class="mb-4">
+            <div class="text-xs font-bold text-sky-400 mb-2">【関係するカード（クリックで詳細）】</div>
+            <div class="flex flex-wrap gap-2">
+              ${relIds.map((rid) => `
+                <button onclick="openCardModal('${rid}')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 text-xs font-bold transition flex items-center gap-1.5">
+                  <span class="font-mono text-[10px] px-1.5 py-0.2 rounded bg-sky-950 text-sky-400">${CARDS[rid].cost}</span>
+                  <span>${cardLabel(rid)}</span>
+                </button>
+              `).join("")}
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- Modal Footer Actions -->
+        <div class="flex items-center justify-between pt-3 border-t border-slate-800">
+          ${legal ? `
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-slate-400">デッキ投入枚数: <strong class="text-white font-mono">${inDeck} / ${limit}</strong></span>
+              ${inDeck > 0 ? `<button onclick="removeCardFromDeck('${id}'); openCardModal('${id}')" class="px-3 py-1.5 rounded-xl bg-rose-950 hover:bg-rose-900 text-rose-200 text-xs font-bold border border-rose-800">1枚抜く</button>` : ''}
+              <button onclick="addCardToDeck('${id}'); openCardModal('${id}')" ${inDeck >= limit || state.deck.length >= DECK_SIZE ? "disabled" : ""} class="px-3.5 py-1.5 rounded-xl text-xs font-bold ${inDeck >= limit || state.deck.length >= DECK_SIZE ? "bg-slate-800 text-slate-500" : "bg-emerald-600 hover:bg-emerald-500 text-white"}">
+                ＋ デッキに追加
+              </button>
+            </div>
+          ` : `<span class="text-xs text-slate-500">※効果やトークンで生成される専用カードです</span>`}
+          <button onclick="closeCardModal()" class="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">閉じる</button>
+        </div>
+      `;
+
+      modal.classList.remove("hidden");
+    }
+
+    function closeCardModal(e) {
+      if (e && e.target !== e.currentTarget) return;
+      document.getElementById("card-modal").classList.add("hidden");
+    }
+
+    // =========================================================================
+    // 9. Keyword Guide & Custom cards.js Upload Modals
+    // =========================================================================
+    function openKeywordGuide() {
+      const body = document.getElementById("guide-modal-body");
+      body.innerHTML = `
+        <div>
+          <h3 class="text-sm font-black text-emerald-400 mb-2">デッキ構築ルール</h3>
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-slate-300 space-y-1">
+            <p>• デッキ枚数は <strong>30枚ちょうど</strong></p>
+            <p>• 同じカードは <strong>2枚まで</strong>（レジェンダリーは <strong>1枚まで</strong>）</p>
+            <p>• レジェンダリーカードはデッキ全体で <strong>合計3枚まで</strong></p>
+            <p>• トークン・専用カード（エメラルド、金インゴット、ヴェックス0等）はデッキに入れられません</p>
+          </div>
+        </div>
+        <div>
+          <h3 class="text-sm font-black text-amber-400 mb-2">キーワード一覧</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            ${Object.values(KEYWORDS).map((k) => `
+              <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs">
+                <div class="font-bold text-amber-300 mb-0.5">${k.name}</div>
+                <div class="text-slate-400 leading-relaxed">${k.desc}</div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+        <div>
+          <h3 class="text-sm font-black text-purple-400 mb-2">状態異常一覧</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            ${Object.values(STATUS).map((s) => `
+              <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs">
+                <div class="font-bold text-purple-300 mb-0.5">${s.name}</div>
+                <div class="text-slate-400 leading-relaxed">${s.desc}</div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+      document.getElementById("guide-modal").classList.remove("hidden");
+    }
+
+    function closeKeywordGuide(e) {
+      if (e && e.target !== e.currentTarget) return;
+      document.getElementById("guide-modal").classList.add("hidden");
+    }
+
+    function openImportJsModal() {
+      document.getElementById("import-js-modal").classList.remove("hidden");
+    }
+
+    function closeImportJsModal(e) {
+      if (e && e.target !== e.currentTarget) return;
+      document.getElementById("import-js-modal").classList.add("hidden");
+    }
+
+    function handleCustomJsUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          initDatabase(String(e.target?.result || ""));
+          state.deck = state.deck.filter((id) => isDeckLegal(id));
+          saveDeckToStorage();
+          renderCards();
+          renderDeckSidebar();
+          closeImportJsModal();
+          showToast(`${file.name} から ${CARD_IDS.length}枚のカードを読み込みました！`, "success");
+        } catch (err) {
+          console.error(err);
+          showToast("cards.js の解析に失敗しました。ファイル形式を確認してください", "error");
+        }
+      };
+      reader.readAsText(file, "UTF-8");
+    }
+
+    // =========================================================================
+    // 10. Filter & Mode Controls
+    // =========================================================================
+    function setAppMode(mode) {
+      state.mode = mode;
+      const tabDb = document.getElementById("tab-database");
+      const tabBuilder = document.getElementById("tab-builder");
+      const sidebar = document.getElementById("deck-sidebar");
+
+      if (mode === "builder") {
+        tabBuilder.className = "px-3.5 py-1.5 rounded-lg text-sm font-bold transition bg-emerald-600 text-white shadow flex items-center gap-1.5";
+        tabDb.className = "px-3.5 py-1.5 rounded-lg text-sm font-bold transition text-slate-300 hover:text-white";
+        sidebar.classList.remove("hidden");
+        sidebar.classList.add("flex");
+      } else {
+        tabDb.className = "px-3.5 py-1.5 rounded-lg text-sm font-bold transition bg-emerald-600 text-white shadow";
+        tabBuilder.className = "px-3.5 py-1.5 rounded-lg text-sm font-bold transition text-slate-300 hover:text-white flex items-center gap-1.5";
+        sidebar.classList.add("hidden");
+        sidebar.classList.remove("flex");
+      }
+    }
+
+    function setViewMode(view) {
+      state.view = view;
+      const gridBtn = document.getElementById("view-grid-btn");
+      const tableBtn = document.getElementById("view-table-btn");
+      if (view === "grid") {
+        gridBtn.className = "p-1.5 rounded-lg bg-slate-800 text-emerald-400";
+        tableBtn.className = "p-1.5 rounded-lg text-slate-400 hover:text-white";
+      } else {
+        tableBtn.className = "p-1.5 rounded-lg bg-slate-800 text-emerald-400";
+        gridBtn.className = "p-1.5 rounded-lg text-slate-400 hover:text-white";
+      }
+      renderCards();
+    }
+
+    function setTypeFilter(type) {
+      state.type = type;
+      document.querySelectorAll(".type-btn").forEach((btn) => {
+        if (btn.dataset.type === type) {
+          btn.className = "type-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white";
+        } else {
+          btn.className = "type-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700";
+        }
+      });
+      renderCards();
+    }
+
+    function setCostFilter(cost) {
+      state.cost = cost;
+      document.querySelectorAll(".cost-btn").forEach((btn) => {
+        const isAll = btn.dataset.cost === "all";
+        const isTen = btn.dataset.cost === "10+";
+        const sizeCls = isAll ? "px-2 py-1" : isTen ? "px-1.5 h-6" : "w-6 h-6";
+        if (btn.dataset.cost === cost) {
+          btn.className = `cost-btn ${sizeCls} rounded-lg text-xs font-bold bg-sky-600 text-white`;
+        } else {
+          btn.className = `cost-btn ${sizeCls} rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700`;
+        }
+      });
+      renderCards();
+    }
+
+    function handleFilterChange() {
+      const searchInput = document.getElementById("search-input");
+      state.search = searchInput.value;
+      document.getElementById("clear-search-btn").classList.toggle("hidden", !state.search);
+      state.category = document.getElementById("category-select").value;
+      state.keyword = document.getElementById("keyword-select").value;
+      state.showTokens = document.getElementById("show-tokens-checkbox").checked;
+      state.sort = document.getElementById("sort-select").value;
+      renderCards();
+    }
+
+    function clearSearch() {
+      document.getElementById("search-input").value = "";
+      handleFilterChange();
+    }
+
+    function resetAllFilters() {
+      document.getElementById("search-input").value = "";
+      document.getElementById("category-select").value = "all";
+      document.getElementById("keyword-select").value = "all";
+      document.getElementById("show-tokens-checkbox").checked = false;
+      document.getElementById("sort-select").value = "cost-asc";
+      state.search = "";
+      state.category = "all";
+      state.keyword = "all";
+      state.showTokens = false;
+      state.sort = "cost-asc";
+      setTypeFilter("all");
+      setCostFilter("all");
+    }
+
+    // =========================================================================
+    // 11. Bootstrap on Load
+    // =========================================================================
+    window.addEventListener("DOMContentLoaded", () => {
+      const embedded = document.getElementById("embedded-cards-data").textContent;
+      initDatabase(embedded);
+      renderCards();
+      renderDeckSidebar();
+    });
+  </script>
+</body>
+</html>
